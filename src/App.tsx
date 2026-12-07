@@ -5,6 +5,7 @@ import { MarketPage } from "./components/MarketPage";
 import { CurvesPage } from "./components/CurvesPage";
 import { BrandMark } from "./components/BrandMark";
 import { Footer } from "./components/Footer";
+import { Terms, Privacy } from "./components/Legal";
 import { AppDataProvider, useApp } from "./chain/AppData";
 
 function useRoute() {
@@ -81,6 +82,8 @@ function Shell() {
   else if (route === "/markets") page = <Markets />;
   else if (route === "/how") page = <HowItWorks />;
   else if (route === "/curves") page = <CurvesPage />;
+  else if (route === "/terms") page = <Terms />;
+  else if (route === "/privacy") page = <Privacy />;
   else if (route.startsWith("/market/")) page = <MarketPage key={route} id={decodeURIComponent(route.slice(8))} />;
   else page = <Home />;
 

@@ -1,0 +1,46 @@
+// Cloudflare Pages middleware: blocks the hosted site (hardness.market) for visitors in the United States and its
+// territories. It runs only on Cloudflare Pages, so builds of the open-source app served anywhere else are unaffected.
+// public/_routes.json limits it to page loads; hashed files under /assets/ skip it.
+
+const BLOCKED = new Set(["US", "PR", "GU", "VI", "AS", "MP", "UM"]);
+
+const PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Hardnessmarket · Not available in your region</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff7e8; color: #1b1530;
+         font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 520px; margin: 24px; padding: 28px; border: 3px solid #1b1530; border-radius: 20px;
+         box-shadow: 6px 6px 0 #1b1530; background: #fff; }
+  h1 { margin: 0 0 10px; font-size: 1.5rem; }
+  em { color: #8a5cf6; font-style: normal; }
+  a { color: inherit; }
+  p { margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>hardness<em>market</em></h1>
+  <p>This website isn't available in the United States or its territories.</p>
+  <p>The Hardnessmarket contracts and web app are open source on <a href="https://github.com/hardnessmarket">GitHub</a>.</p>
+</main>
+</body>
+</html>`;
+
+interface Ctx {
+  request: Request & { cf?: { country?: string } };
+  next: () => Promise<Response>;
+}
+
+export const onRequest = async ({ request, next }: Ctx): Promise<Response> => {
+  const country = request.cf?.country ?? request.headers.get("cf-ipcountry") ?? "";
+  if (!BLOCKED.has(country.toUpperCase())) return next();
+  return new Response(PAGE, {
+    status: 451,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", vary: "cf-ipcountry" },
+  });
+};

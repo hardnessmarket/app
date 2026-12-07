@@ -63,6 +63,9 @@ export function Footer() {
       <p className="tiny muted footer__fine">
         This website is one way to use the Hardnessmarket contracts. They run on Ethereum without it. Lockjaw is just a padlock and cannot see the future.
       </p>
+      <p className="tiny footer__legal">
+        <a href="#/terms">Terms of Service</a> · <a href="#/privacy">Privacy Policy</a> · Not available in the United States
+      </p>
     </footer>
   );
 }
