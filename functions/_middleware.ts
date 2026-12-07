@@ -1,6 +1,7 @@
 // Cloudflare Pages middleware: blocks the hosted site (hardness.market) for visitors in the United States and its
 // territories, and in comprehensively sanctioned countries and regions. It runs only on Cloudflare Pages, so builds of the open-source app served anywhere else are unaffected.
-// public/_routes.json limits it to page loads; hashed files under /assets/ skip it.
+// public/_routes.json limits it to page loads; hashed files under /assets/ skip it. public/404.html stops Pages
+// from serving the app for unknown paths (such as /assets/anything), which would get around the block.
 
 // The United States and its territories.
 const US = ["US", "PR", "GU", "VI", "AS", "MP", "UM"];
