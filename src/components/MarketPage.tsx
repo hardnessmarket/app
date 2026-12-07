@@ -257,7 +257,7 @@ function BreakBox({ m }: { m: MarketView }) {
   );
 }
 
-/** This market's challenge point, the browser's check of it, and where it came from. Shown in the "Think you can break it?" box. */
+/** This market's challenge point and where it came from, with a warning if the browser rebuilds a different point. Shown in the "Think you can break it?" box. */
 function MarketChallenge({ m }: { m: MarketView }) {
   // On live markets, re-derive the point in the browser and compare with what the contract stores.
   const check = useMemo(() => {
@@ -296,10 +296,9 @@ function MarketChallenge({ m }: { m: MarketView }) {
           <CopyIcon text={v} what={`${label} coordinate`} />
         </div>
       ))}
-      {check === true && <p className="status status--holds small">✅ Your browser rebuilt this point from public data and it matches.</p>}
       {check === false && <p className="status status--bad small">⚠️ Your browser rebuilt a different point from public data. Be careful with this market.</p>}
       <details className="origin">
-        <summary>How your browser checked it</summary>
+        <summary>Where this point came from</summary>
         <ol className="checksteps">
           <li>
             <span className="checksteps__num">1</span>

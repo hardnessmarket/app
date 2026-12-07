@@ -83,7 +83,7 @@ cast send <KnownKey fixture> "submitProof(uint256)" 1 --private-key <anvil accou
 5. Open the site with a wallet on the right network, then check:
    - every market loads with the right deadline, odds and volume;
    - a small trade and a split/merge go through;
-   - each market page shows "✅ Your browser rebuilt this point from public data and it matches." under its challenge.
+   - no market page shows "⚠️ Your browser rebuilt a different point from public data" under its challenge. The browser rebuilds each challenge point from public data and warns only on a mismatch.
 
 The app uses hash routes (`#/market/…`), so the host needs no rewrite rules.
 
