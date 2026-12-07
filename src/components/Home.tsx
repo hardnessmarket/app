@@ -19,7 +19,7 @@ function Hero() {
   return (
     <section className="hero">
       <div className="hero__copy">
-        <p className="eyebrow">a prediction market with zero oracles</p>
+        <p className="eyebrow">a prediction market settled by proofs</p>
         <h1>
           Will anyone <span className="squiggle">break</span> the curve?
         </h1>
