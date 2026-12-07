@@ -4,7 +4,6 @@ import { useApp } from "../chain/AppData";
 import type { MarketView } from "../chain/market";
 import { Lockjaw, type Mood } from "./Lockjaw";
 import { CurveArt } from "./CurveArt";
-import { RESTRICTED_NOTE, useRestricted } from "../geo";
 import { CurveSticker, pct, usd } from "./bits";
 
 function moodFor(p: number): Mood {
@@ -192,15 +191,8 @@ export function HowItWorks() {
 }
 
 export function Home() {
-  const restricted = useRestricted();
   return (
     <>
-      {restricted && (
-        <div className="geo-banner" role="status">
-          <b>{RESTRICTED_NOTE}</b> Hardnessmarket can't be used from the United States, its territories or sanctioned
-          regions (see the <a href="#/terms">Terms</a>). You can still browse the markets.
-        </div>
-      )}
       <Hero />
       <Ticker />
       <Markets compact />

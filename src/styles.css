@@ -505,7 +505,7 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .hexrow.hexrow--plain { grid-template-columns: 1fr auto; }
 
 /* Shares panel: balance shortcuts and warnings */
-.warn { margin: 10px 0 0; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--c-lemon); color: #1b1530; }
+.warn { margin: 10px 0 14px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--c-lemon); color: #1b1530; }
 
 /* Full-length hex value with a copy icon beside it */
 .hexline { display: flex; align-items: flex-start; gap: 6px; }
@@ -632,6 +632,5 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .trade__redeem { margin-top: 10px; }
 .trade__start { background: var(--c-lemon); border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
 
-/* shown on the homepage where trading is restricted (src/geo.ts) */
-.geo-banner { margin: 18px 0 0; padding: 12px 16px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--c-lemon); color: #1b1530; box-shadow: 3px 3px 0 var(--ink); font-size: 0.95rem; }
-.geo-banner a { color: inherit; }
+/* top ribbon where trading is restricted (src/geo.ts) */
+.demo-ribbon--restricted { color: #fff7e8; }

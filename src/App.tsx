@@ -7,6 +7,7 @@ import { BrandMark } from "./components/BrandMark";
 import { Footer } from "./components/Footer";
 import { Terms, Privacy } from "./components/Legal";
 import { AppDataProvider, useApp } from "./chain/AppData";
+import { RESTRICTED_NOTE, useRestricted } from "./geo";
 
 function useRoute() {
   const get = () => location.hash.replace(/^#/, "").split("?")[0] || "/";
@@ -51,6 +52,8 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed?: Error }
 
 function Ribbon() {
   const { mode, chain } = useApp();
+  const restricted = useRestricted();
+  if (restricted) return <div className="demo-ribbon demo-ribbon--restricted" role="status">🚫 {RESTRICTED_NOTE} You can still browse the markets.</div>;
   if (mode === "live") {
     const local = /localhost|127\.0\.0\.1/.test(chain?.rpcUrls.default.http[0] ?? "");
     return <div className="demo-ribbon demo-ribbon--live">🟢 {local ? `Local test chain (${chain?.name} settings)` : `Live on ${chain?.name}`} · contracts not audited</div>;
