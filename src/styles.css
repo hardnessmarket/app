@@ -276,7 +276,6 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .gate { display: grid; gap: 8px; justify-items: center; }
 .slip { display: flex; gap: 4px; }
 .slip .chip { padding: 2px 8px; font-size: 0.75rem; }
-.shares__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .wallet--big { font-size: 0.9rem; margin: 0 0 14px; }
 .verdict--wait { background: var(--c-sky); color: #1b1530; }
 .verdict p { margin: 0 0 8px; }
@@ -413,7 +412,6 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .gate { display: grid; gap: 8px; justify-items: center; }
 .slip { display: flex; gap: 4px; }
 .slip .chip { padding: 2px 8px; font-size: 0.75rem; }
-.shares__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .wallet--big { font-size: 0.9rem; margin: 0 0 14px; }
 .verdict--wait { background: var(--c-sky); color: #1b1530; }
 .verdict p { margin: 0 0 8px; }
@@ -507,9 +505,6 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .hexrow.hexrow--plain { grid-template-columns: 1fr auto; }
 
 /* Shares panel: balance shortcuts and warnings */
-.shares__max { margin: -4px 0 10px; color: var(--ink-soft); }
-.linkish { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.linkish:hover { color: var(--ink); }
 .warn { margin: 10px 0 0; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--c-lemon); color: #1b1530; }
 
 /* Full-length hex value with a copy icon beside it */
@@ -630,12 +625,9 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .legal__card ul { margin: 8px 0; padding-left: 20px; display: grid; gap: 6px; }
 .legal__card a { color: inherit; }
 
-/* balances in the trade header, and the convert popout */
-.trade__head { flex-wrap: wrap; position: relative; }
+/* balances in the trade header */
+.trade__head { flex-wrap: wrap; }
 .trade__balances { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-family: var(--mono); font-size: 0.82rem; }
 .trade__balances span { cursor: help; white-space: nowrap; }
 .trade__redeem { margin-top: 10px; }
 .trade__start { background: var(--c-lemon); border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
-.popout { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: min(360px, 100%); background: #fff7e8; border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 var(--ink); padding: 14px 16px; }
-.popout__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.popout .shares__actions { margin-bottom: 0; }

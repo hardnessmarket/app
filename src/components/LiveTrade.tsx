@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { formatUnits, maxUint128, parseUnits, type Address } from "viem";
 import { erc20Abi, hardnessMarketAbi } from "../chain/abi";
 import { useApp, useReadyWallet } from "../chain/AppData";
@@ -18,7 +18,6 @@ type Token = "USDC" | "YES" | "NO";
 const TOKEN_NAME: Record<Token, string> = { USDC: "USDC", YES: "YES", NO: "NO" };
 
 const fmt = (v: bigint) => Number(formatUnits(v, 6)).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const raw = (v: bigint) => formatUnits(v, 6); // exact, for filling the amount field
 const parse = (s: string) => {
   try { const v = parseUnits(s || "0", 6); return v > 0n ? v : null; } catch { return null; }
 };
@@ -130,8 +129,6 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   const open = m.status === "open" && m.deadline > Date.now() / 1000;
   const { chain } = useApp();
   const c = curveById(m.curve);
-  const [converting, setConverting] = useState(false);
-  const closeConvert = useCallback(() => setConverting(false), []);
   // After resolution: one button redeems every winning share.
   const winner: Token | null = m.status === "broken" ? "YES" : m.status === "held" ? "NO" : null;
   const won = winner && b ? b[winner] : 0n;
@@ -179,10 +176,8 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
             <span title="USDC: digital dollars, used to buy shares">💵 {fmt(b.USDC)}</span>
             <span title={`YES shares: each pays 1 USDC if ${c.name} breaks by ${dateStr(m.deadline)}`}>💥 {fmt(b.YES)} YES</span>
             <span title="NO shares: each pays 1 USDC if it doesn't">🛡️ {fmt(b.NO)} NO</span>
-            <button type="button" className="chip trade__convert" aria-expanded={converting} onClick={() => setConverting((v) => !v)}>Convert</button>
           </div>
         )}
-        {b && converting && <ConvertPopout m={m} b={b} reload={reload} onClose={closeConvert} />}
       </div>
       {!open && (
         <div className="verdict verdict--miss">
@@ -235,55 +230,3 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   );
 }
 
-/** Popout for converting USDC to and from YES + NO pairs: the non-trading way in and out of shares. */
-function ConvertPopout({ m, b, reload, onClose }: { m: MarketView; b: Balances; reload: () => void; onClose: () => void }) {
-  const { state, run } = useTx();
-  const [amount, setAmount] = useState("10");
-  const amt = parse(amount);
-  const open = m.status === "open" && m.deadline > Date.now() / 1000;
-  const market = m.address as Address;
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node) && !(e.target as Element).closest?.(".trade__convert")) onClose(); };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [onClose]);
-  const pairs = b.YES < b.NO ? b.YES : b.NO;
-  const splitShort = !!amt && amt > b.USDC;
-  const mergeShort = !!amt && amt > pairs;
-
-  const split = () => run(`Converted ${amount} USDC into ${amount} YES + ${amount} NO.`, async (write) => {
-    if (!amt || !m.contracts) return;
-    if (b.allowance.USDC < amt) await write({ label: "Approve USDC", address: m.contracts.usdc, abi: erc20Abi, functionName: "approve", args: [market, amt] });
-    await write({ label: "Convert USDC to YES + NO", address: market, abi: hardnessMarketAbi, functionName: "split", args: [amt] });
-  }).then(reload);
-  const merge = () => run(`Converted ${amount} YES + NO pairs into ${amount} USDC.`, (write) => write({ label: "Convert YES + NO to USDC", address: market, abi: hardnessMarketAbi, functionName: "merge", args: [amt!] }).then(() => {})).then(reload);
-
-  return (
-    <div className="popout" ref={ref} role="dialog" aria-label="Convert">
-      <div className="popout__head">
-        <b>Convert</b>
-        <button type="button" className="linkish" onClick={onClose} aria-label="Close">✕</button>
-      </div>
-      <p className="tiny muted">
-        1 USDC converts into 1 YES + 1 NO{open ? "" : " only while trading is open"}, and a YES + NO pair converts back into 1 USDC
-        at any time. A pair is always worth 1 USDC, since exactly one side pays out.
-      </p>
-      <label className="field">
-        <span>Amount</span>
-        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
-      </label>
-      <div className="shares__max tiny">
-        Max: <button type="button" className="linkish" onClick={() => setAmount(raw(b.USDC))}>{fmt(b.USDC)} USDC</button>
-        {pairs > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(pairs))}>{fmt(pairs)} pairs</button></>}
-      </div>
-      <div className="shares__actions">
-        <button className="chip" disabled={!amt || !open || splitShort || !!state.busy} onClick={split} title={splitShort ? "Not enough USDC" : undefined}>USDC → YES + NO</button>
-        <button className="chip" disabled={!amt || mergeShort || !!state.busy} onClick={merge} title={mergeShort ? "Not enough YES + NO pairs" : undefined}>YES + NO → USDC</button>
-      </div>
-      <TxStatus s={state} />
-    </div>
-  );
-}

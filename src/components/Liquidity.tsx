@@ -233,7 +233,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
             <button className="btn btn--tomato btn--block" disabled={!plan || !!plan.error || plan.L === 0n || !!state.busy} onClick={add}>Add liquidity</button>
             <p className="tiny muted">
               A wide range (like 1–99%) works at any price. A narrow one around the current odds makes trades move the price less, but only while the odds stay inside it.
-              Converting also gives you NO shares; keep them or sell them.
+              Adding liquidity also gives you NO shares; keep them or sell them.
             </p>
             <p className="tiny muted">
               <b>Know the risk:</b> the pool charges no fee, so providers earn nothing from trades. As the odds move, your position fills up with
