@@ -504,11 +504,11 @@ export function MarketPage({ id }: { id: string }) {
             {m.live && <p className="tiny muted">Spot price from the Uniswap v4 pool · market <code>{shortHex(m.address)}</code></p>}
           </div>
           {/* Slots set the card order on narrow screens (see .slot in styles.css). */}
-          <div className="slot slot--trade">{m.live ? <LiveTradePanel m={m} /> : <DemoTradePanel price={price ?? 0.5} setPrice={setDemoPrice} />}</div>
+          <div className="slot slot--book"><LiquidityCard m={m} price={price} /></div>
         </div>
         <div className="stack">
+          <div className="slot slot--trade">{m.live ? <LiveTradePanel m={m} /> : <DemoTradePanel price={price ?? 0.5} setPrice={setDemoPrice} />}</div>
           {m.live && <div className="slot slot--shares"><SharesPanel m={m} /></div>}
-          <div className="slot slot--book"><LiquidityCard m={m} price={price} /></div>
           <div className="slot slot--lp"><LiquidityPanel m={m} /></div>
         </div>
         <div className="slot slot--break"><BreakBox m={m} /></div>
