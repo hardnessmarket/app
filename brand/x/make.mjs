@@ -175,6 +175,9 @@ const banner = page(1500, 500, `
   .wheel__item { position: absolute; left: 50%; top: 50%; white-space: nowrap; }
   .wheel__item .chip { box-shadow: none; }
   .book { position: absolute; left: 0; top: 0; }
+  /* The site's wordmark, bottom right (X covers the bottom left with the profile picture). */
+  .wordmark { position: absolute; right: 26px; bottom: 14px; font-weight: 800; font-size: 27px; letter-spacing: -0.03em; color: ${C.cream}; }
+  .wordmark em { font-style: normal; color: ${C.tomato}; }
   .chip { display: inline-block; font-family: "Space Mono", monospace; font-weight: 700; font-size: 50px; letter-spacing: -0.02em; color: ${C.ink};
           padding: 6px 30px 8px; border: 4px solid ${C.ink}; border-radius: 999px; box-shadow: 6px 6px 0 #0c0918; }
 </style>
@@ -185,6 +188,7 @@ ${orderBook()}
   <span><em>break</em> by</span>
   <span><span class="wheel">${wheel(dates, (d) => d)}</span><span style="margin-left: 4px">?</span></span>
 </h1>
+<div class="wordmark">hardness<em>market</em></div>
 `);
 
 writeFileSync(join(here, "avatar.html"), avatar);
