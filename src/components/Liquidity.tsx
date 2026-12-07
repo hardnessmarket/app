@@ -148,7 +148,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
     const per = amountsForLiquidity(1_000_000n, lower, upper, sqrtForYes(price, pool.usdcIs0));
     const usdcPer = pool.usdcIs0 ? per.amount0 : per.amount1;
     const yesPer = pool.usdcIs0 ? per.amount1 : per.amount0;
-    // Each YES costs 1 USDC to mint (split also gives you a NO, which you keep).
+    // Each YES costs 1 USDC to mint (converting also gives you a NO, which you keep).
     const L = spend / (usdcPer + yesPer);
     const usdc = usdcPer * L * (1 + SLIPPAGE), yes = yesPer * L * (1 + SLIPPAGE);
     const split = b ? Math.max(0, yes - num(b.YES)) : yes;
@@ -160,7 +160,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
     const usdcMax = toRaw(plan.usdc), yesMax = toRaw(plan.yes), split = plan.split > 0 ? toRaw(plan.split) : 0n;
     const usdcTotal = usdcMax + split;
     if (!b || b.allowance.USDC < usdcTotal) await write({ label: "Approve USDC", address: c.usdc, abi: erc20Abi, functionName: "approve", args: [market, usdcTotal] });
-    if (split > 0n) await write({ label: "Split USDC into YES + NO", address: market, abi: hardnessMarketAbi, functionName: "split", args: [split] });
+    if (split > 0n) await write({ label: "Convert USDC to YES + NO", address: market, abi: hardnessMarketAbi, functionName: "split", args: [split] });
     if (yesMax > 0n && (!b || b.allowance.YES < yesMax)) await write({ label: "Approve YES", address: c.yes, abi: erc20Abi, functionName: "approve", args: [market, yesMax] });
     // Negative deltas are what you pay; the bounds cap each at our estimate plus slippage.
     const [min0, min1] = pool.usdcIs0 ? [-usdcMax, -yesMax] : [-yesMax, -usdcMax];
@@ -223,7 +223,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
             {plan ? (
               <div className="trade__quote">
                 <div><span>Deposits about</span><b>{fmt(plan.usdc / (1 + SLIPPAGE))} USDC + {fmt(plan.yes / (1 + SLIPPAGE))} YES</b></div>
-                {plan.split > 0 && <div><span>Splits first</span><b>{fmt(plan.split)} USDC → YES + NO</b></div>}
+                {plan.split > 0 && <div><span>Converts first</span><b>{fmt(plan.split)} USDC → YES + NO</b></div>}
                 <div><span>Price protection</span><b>{pct(SLIPPAGE)}</b></div>
               </div>
             ) : (
@@ -233,7 +233,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
             <button className="btn btn--tomato btn--block" disabled={!plan || !!plan.error || plan.L === 0n || !!state.busy} onClick={add}>Add liquidity</button>
             <p className="tiny muted">
               A wide range (like 1–99%) works at any price. A narrow one around the current odds makes trades move the price less, but only while the odds stay inside it.
-              The split leaves you NO shares; keep them or sell them.
+              Converting also gives you NO shares; keep them or sell them.
             </p>
             <p className="tiny muted">
               <b>Know the risk:</b> the pool charges no fee, so providers earn nothing from trades. As the odds move, your position fills up with

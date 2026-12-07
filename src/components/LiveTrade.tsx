@@ -202,7 +202,7 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   );
 }
 
-/** Split, merge and redeem: the non-trading ways in and out of shares. */
+/** Converting USDC to and from YES + NO pairs, and redeeming: the non-trading ways in and out of shares. */
 export function SharesPanel({ m }: { m: MarketView }) {
   const { b, reload } = useBalances(m);
   const { state, run } = useTx();
@@ -218,17 +218,17 @@ export function SharesPanel({ m }: { m: MarketView }) {
   const mergeShort = short(pairs);
   const redeemShort = short(winner && b ? b[winner] : undefined);
   const warning =
-    splitShort && mergeShort && pairs! > 0n ? `You have ${fmt(b!.USDC)} USDC and ${fmt(pairs!)} YES + NO pairs, less than ${amount}.`
-    : splitShort && mergeShort ? `You only have ${fmt(b!.USDC)} USDC to split.`
+    splitShort && mergeShort && pairs! > 0n ? `You only have ${fmt(b!.USDC)} USDC and ${fmt(pairs!)} YES + NO pairs.`
+    : splitShort && mergeShort ? `You only have ${fmt(b!.USDC)} USDC to convert.`
     : null;
 
-  const split = () => run("Split done.", async (write) => {
+  const split = () => run(`Converted ${amount} USDC into ${amount} YES + ${amount} NO.`, async (write) => {
     if (!amt || !m.contracts) return;
     if (!b || b.allowance.USDC < amt) await write({ label: "Approve USDC", address: m.contracts.usdc, abi: erc20Abi, functionName: "approve", args: [market, amt] });
-    await write({ label: "Split", address: market, abi: hardnessMarketAbi, functionName: "split", args: [amt] });
+    await write({ label: "Convert USDC to YES + NO", address: market, abi: hardnessMarketAbi, functionName: "split", args: [amt] });
   }).then(reload);
-  const merge = () => run("Merged back into USDC.", (write) => write({ label: "Merge", address: market, abi: hardnessMarketAbi, functionName: "merge", args: [amt!] }).then(() => {})).then(reload);
-  const redeem = () => run("Redeemed.", (write) => write({ label: "Redeem", address: market, abi: hardnessMarketAbi, functionName: "redeem", args: [amt!] }).then(() => {})).then(reload);
+  const merge = () => run(`Converted ${amount} YES + NO pairs into ${amount} USDC.`, (write) => write({ label: "Convert YES + NO to USDC", address: market, abi: hardnessMarketAbi, functionName: "merge", args: [amt!] }).then(() => {})).then(reload);
+  const redeem = () => run(`Redeemed ${amount} ${winner} for ${amount} USDC.`, (write) => write({ label: `Redeem ${winner}`, address: market, abi: hardnessMarketAbi, functionName: "redeem", args: [amt!] }).then(() => {})).then(reload);
 
   return (
     <div className="card">
@@ -247,22 +247,25 @@ export function SharesPanel({ m }: { m: MarketView }) {
         </label>
         {b && (
           <div className="shares__max tiny">
-            Max: <button type="button" className="linkish" onClick={() => setAmount(raw(b.USDC))}>{fmt(b.USDC)} to split</button>
-            {pairs! > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(pairs!))}>{fmt(pairs!)} to merge</button></>}
-            {winner && b[winner] > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(b[winner]))}>{fmt(b[winner])} to redeem</button></>}
+            Max: <button type="button" className="linkish" onClick={() => setAmount(raw(b.USDC))}>{fmt(b.USDC)} USDC</button>
+            {pairs! > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(pairs!))}>{fmt(pairs!)} pairs</button></>}
+            {winner && b[winner] > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(b[winner]))}>{fmt(b[winner])} {winner}</button></>}
           </div>
         )}
         <div className="shares__actions">
-          <button className="chip" disabled={!amt || !open || splitShort || !!state.busy} onClick={split} title={splitShort ? "Not enough USDC" : "1 USDC → 1 YES + 1 NO"}>Split USDC</button>
-          <button className="chip" disabled={!amt || mergeShort || !!state.busy} onClick={merge} title={mergeShort ? "Not enough YES + NO pairs" : "1 YES + 1 NO → 1 USDC, any time"}>Merge pairs</button>
-          <button className="chip" disabled={!amt || !winner || redeemShort || !!state.busy} onClick={redeem} title={redeemShort ? `Not enough ${winner}` : "Winning shares → 1 USDC each"}>
-            Redeem {winner ? TOKEN_NAME[winner] : "(after resolution)"}
-          </button>
+          <button className="chip" disabled={!amt || !open || splitShort || !!state.busy} onClick={split} title={splitShort ? "Not enough USDC" : undefined}>USDC → YES + NO</button>
+          <button className="chip" disabled={!amt || mergeShort || !!state.busy} onClick={merge} title={mergeShort ? "Not enough YES + NO pairs" : undefined}>YES + NO → USDC</button>
+          {winner && (
+            <button className="chip" disabled={!amt || redeemShort || !!state.busy} onClick={redeem} title={redeemShort ? `Not enough ${winner}` : undefined}>
+              Redeem {TOKEN_NAME[winner]} → USDC
+            </button>
+          )}
         </div>
         {warning && <p className="small warn" role="status">{warning}</p>}
         <p className="tiny muted">
-          Split turns 1 USDC into 1 YES + 1 NO. Merge does the reverse at any time.
-          {winner ? " Winning shares redeem for 1 USDC each." : " Redeeming opens once the market resolves."}
+          Convert 1 USDC into 1 YES + 1 NO{open ? "" : " (only while trading is open)"}, or a YES + NO pair back into 1 USDC at any time.
+          A pair is always worth 1 USDC, since exactly one side pays out.
+          {winner ? ` The market resolved ${winner}: each ${winner} share redeems for 1 USDC.` : " Once the market resolves, each winning share redeems for 1 USDC."}
         </p>
       </WalletGate>
       <TxStatus s={state} />
