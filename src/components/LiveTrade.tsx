@@ -107,6 +107,10 @@ function estimate(side: Side, p: number, amt: number) {
   }
 }
 
+/** The pool can't fill the whole amount: the contract reverts with PriceLimit even with no minimum output. */
+const THIN = "The pool doesn't have enough liquidity to fill this amount. Try a smaller amount.";
+const tooThin = (e: unknown) => /PriceLimit/.test(String((e as { shortMessage?: string })?.shortMessage ?? "") + String((e as Error)?.message ?? ""));
+
 export function LiveTradePanel({ m }: { m: MarketView }) {
   const wallet = useReadyWallet();
   const { publicClient } = useApp();
@@ -115,7 +119,7 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   const [side, setSide] = useState<Side>("BuyYes");
   const [amount, setAmount] = useState("10");
   const [slip, setSlip] = useState(1);
-  const [quote, setQuote] = useState<{ out: bigint; exact: boolean } | null>(null);
+  const [quote, setQuote] = useState<{ out: bigint; exact: boolean; unfillable?: boolean } | null>(null);
   // Selling only makes sense for shares you hold.
   const sides = SIDES.filter((s) => s.send === "USDC" || (b !== undefined && b[s.send] > 0n));
   useEffect(() => {
@@ -146,7 +150,7 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
     const t = setTimeout(() => {
       publicClient
         .simulateContract({ address: m.address as Address, abi: hardnessMarketAbi, functionName: "swap", args: [meta.idx, amt, 0n, wallet.address], account: wallet.address })
-        .then((r) => !stale && setQuote({ out: r.result, exact: true }), () => !stale && setQuote(fallback));
+        .then((r) => !stale && setQuote({ out: r.result, exact: true }), (e) => !stale && setQuote(tooThin(e) ? { out: 0n, exact: true, unfillable: true } : fallback));
     }, 300);
     return () => { stale = true; clearTimeout(t); };
   }, [amt, side, approved, short, open, wallet, publicClient, m.address, m.price, meta.idx]);
@@ -154,12 +158,14 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   async function submit() {
     if (!amt || !wallet || !publicClient || !m.contracts) return;
     const token = { USDC: m.contracts.usdc, YES: m.contracts.yes, NO: m.contracts.no }[meta.send];
-    const ok = await run(`${meta.label} done.`, async (write) => {
+    const ok = await run(`${meta.label} done.`, async (write, _w, settled) => {
       if (!b || b.allowance[meta.send] < amt) {
         await write({ label: `Approve ${TOKEN_NAME[meta.send]}`, address: token, abi: erc20Abi, functionName: "approve", args: [m.address as Address, amt] });
       }
       // Fresh exact quote right before sending, then apply the slippage limit.
-      const sim = await publicClient.simulateContract({ address: m.address as Address, abi: hardnessMarketAbi, functionName: "swap", args: [meta.idx, amt, 0n, wallet.address], account: wallet.address });
+      const sim = await settled(() =>
+        publicClient.simulateContract({ address: m.address as Address, abi: hardnessMarketAbi, functionName: "swap", args: [meta.idx, amt, 0n, wallet.address], account: wallet.address }),
+      ).catch((e) => { throw tooThin(e) ? new Error(THIN) : e; });
       const minOutput = (sim.result * BigInt(Math.round((100 - slip) * 100))) / 10000n;
       if (minOutput > maxUint128) throw new Error("Output too large");
       await write({ label: meta.label, address: m.address as Address, abi: hardnessMarketAbi, functionName: "swap", args: [meta.idx, amt, minOutput, wallet.address] });
@@ -211,7 +217,7 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
       </label>
       <div className="trade__quote">
         {side === "BuyNo" && !!amt && <div><span>NO shares</span><b>{fmt(amt)}</b></div>}
-        <div><span>{quote?.exact ? "You get" : "You get about"}</span><b>{quote ? `${fmt(quote.out)} ${meta.outLabel}` : "–"}</b></div>
+        <div><span>{quote?.exact ? "You get" : "You get about"}</span><b>{quote?.unfillable ? "–" : quote ? `${fmt(quote.out)} ${meta.outLabel}` : "–"}</b></div>
         <div>
           <span>Slippage limit</span>
           <span className="slip">
@@ -220,8 +226,9 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
         </div>
         <div><span>Current odds</span><b>{m.price === null ? "–" : pct(m.price)}</b></div>
       </div>
+      {quote?.unfillable && <p className="small warn" role="status">{THIN}</p>}
       <WalletGate>
-        <button className={`btn btn--block ${side.endsWith("Yes") ? "btn--tomato" : "btn--mint"}`} disabled={!amt || short || !open || !!state.busy} onClick={submit}>
+        <button className={`btn btn--block ${side.endsWith("Yes") ? "btn--tomato" : "btn--mint"}`} disabled={!amt || short || !open || !!state.busy || !!quote?.unfillable} onClick={submit}>
           {short ? `Not enough ${TOKEN_NAME[meta.send]}` : !approved && amt ? `Approve & ${meta.label}` : meta.label}
         </button>
       </WalletGate>
