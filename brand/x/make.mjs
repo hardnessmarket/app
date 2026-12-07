@@ -109,7 +109,7 @@ const avatar = page(400, 400, `
   <g transform="translate(105 83) scale(0.95)">${lockjaw}</g>
 </svg>`);
 
-// ---- Header: "Does [curve] break by [date]?" with the curve and the date on scroll wheels: the
+// ---- Header: "Will [curve] break by [date]?" with the curve and the date on scroll wheels: the
 // chosen one in the row, its neighbours stacked above and below, fading out. X lays the avatar
 // over the bottom-left (about x < 380, y > 330 at 1500×500); the wheels have faded out by then.
 const curves = [
@@ -128,6 +128,43 @@ const wheel = (items, render) => items.map((item, i) => {
   const [scale, opacity] = Math.abs(k) === 1 ? [0.8, 0.75] : [0.64, 0.5];
   return `<span class="wheel__item" style="opacity: ${opacity}; transform: translate(-50%, calc(-50% + ${k * STEP}px)) scale(${scale})">${render(item)}</span>`;
 }).join("");
+// ---- An abstract order book behind the headline: a depth chart along the bottom (bids in mint
+// rising to the left, asks in tomato rising to the right) and faint order ladders at both edges.
+// Sizes come from a fixed pseudo-random sequence so every render is identical.
+function rng(seed) {
+  let t = seed;
+  return () => ((t = (t * 1103515245 + 12345) % 2147483648) / 2147483648);
+}
+function orderBook() {
+  const W = 1500, H = 500, MID = 750, BASE = H - 6, STEP = 30;
+  const r = rng(7);
+  // Cumulative depth from the mid price outwards, scaled to a low strip along the bottom.
+  const side = (dir, color, maxH) => {
+    const steps = [];
+    let x = MID + dir * 18, depth = 0;
+    while (x > -STEP && x < W + STEP) {
+      depth += 0.3 + r();
+      const next = x + dir * STEP * (0.6 + r() * 0.9);
+      steps.push([x, next, depth]);
+      x = next;
+    }
+    const k = maxH / depth;
+    let d = `M${steps[0][0]},${BASE}`;
+    for (const [a, b, dep] of steps) d += ` L${a.toFixed(1)},${(BASE - dep * k).toFixed(1)} L${b.toFixed(1)},${(BASE - dep * k).toFixed(1)}`;
+    d += ` L${x.toFixed(1)},${BASE} Z`;
+    return `<path d="${d}" fill="${color}" fill-opacity="0.12" stroke="${color}" stroke-opacity="0.4" stroke-width="3" stroke-linejoin="round"/>`;
+  };
+  const ladder = (x0, dir, color) => Array.from({ length: 8 }, (_, i) => {
+    const w = 30 + r() * 120, y = 30 + i * 26;
+    const x = dir > 0 ? x0 : x0 - w;
+    return `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="16" rx="3" fill="${color}" opacity="0.13"/>`;
+  }).join("");
+  return `<svg class="book" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    ${side(-1, C.mint, 110)}${side(1, C.tomato, 110)}
+    ${ladder(0, 1, C.mint)}${ladder(W, -1, C.tomato)}
+  </svg>`;
+}
+
 const banner = page(1500, 500, `
 <style>
   h1 { position: absolute; left: 50%; transform: translateX(-50%); top: 200px; height: 100px; display: flex; align-items: center; gap: 22px;
@@ -137,11 +174,13 @@ const banner = page(1500, 500, `
   .wheel { position: relative; display: inline-flex; align-items: center; }
   .wheel__item { position: absolute; left: 50%; top: 50%; white-space: nowrap; }
   .wheel__item .chip { box-shadow: none; }
+  .book { position: absolute; left: 0; top: 0; }
   .chip { display: inline-block; font-family: "Space Mono", monospace; font-weight: 700; font-size: 50px; letter-spacing: -0.02em; color: ${C.ink};
           padding: 6px 30px 8px; border: 4px solid ${C.ink}; border-radius: 999px; box-shadow: 6px 6px 0 #0c0918; }
 </style>
+${orderBook()}
 <h1>
-  <span>Does</span>
+  <span>Will</span>
   <span class="wheel">${wheel(curves, ([n, c]) => `<span class="chip" style="background:${c}">${n}</span>`)}</span>
   <span><em>break</em> by</span>
   <span><span class="wheel">${wheel(dates, (d) => d)}</span><span style="margin-left: 4px">?</span></span>
