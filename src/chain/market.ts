@@ -97,7 +97,8 @@ async function readPrice(client: PublicClient, manager: Address, poolId: Hex, us
   return usdcIs0 ? 1 / token1PerToken0 : token1PerToken0;
 }
 
-export async function loadLiveMarket(client: PublicClient, address: Address, fromBlock = 0n, subgraphUrl?: string): Promise<MarketView> {
+/** With `withActivity` false, skips trade history (volume, chart, LP positions) so the market can show right away. */
+export async function loadLiveMarket(client: PublicClient, address: Address, fromBlock = 0n, subgraphUrl?: string, withActivity = true): Promise<MarketView> {
   const c = { address, abi: hardnessMarketAbi } as const;
   const [curve, deadline, anchor, seed, point, yes, no, usdc, manager, registry, solvedAt, yesWins, resolved, poolKey] =
     await client.multicall({
@@ -127,7 +128,7 @@ export async function loadLiveMarket(client: PublicClient, address: Address, fro
     readPrice(client, manager, poolId, usdcIs0),
     // The subgraph first, if there is one; the chain's own logs if it's missing, stale or wrong.
     // Either way this is a nice-to-have: if neither answers, the market still loads.
-    (subgraphUrl
+    !withActivity ? undefined : (subgraphUrl
       ? loadActivityFromSubgraph(client, subgraphUrl, address, manager, poolId, usdcIs0).catch((e) => {
           console.warn(`Subgraph skipped for ${address}: ${(e as Error).message}`);
           return loadActivity(client, address, manager, poolId, usdcIs0, fromBlock);

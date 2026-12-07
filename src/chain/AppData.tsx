@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPublicClient, createWalletClient, custom, http, type Address, type Chain, type EIP1193Provider, type PublicClient, type WalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { chainFor, loadDeployment, type Deployment } from "./config";
@@ -68,9 +68,18 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const shown = useRef(false);
   const refresh = useCallback(async () => {
     if (!deployment || !publicClient) return;
-    const results = await Promise.allSettled(deployment.markets.map((a) => loadLiveMarket(publicClient, a, BigInt(deployment.fromBlock ?? 0), deployment.subgraphUrl)));
+    const load = (withActivity: boolean) =>
+      Promise.allSettled(deployment.markets.map((a) => loadLiveMarket(publicClient, a, BigInt(deployment.fromBlock ?? 0), deployment.subgraphUrl, withActivity)));
+    // First visit: show odds, deadlines and challenges as soon as they're read, then fill in trade
+    // history (volume, charts), which can take a while to scan from the chain.
+    if (!shown.current) {
+      const core = (await load(false)).flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      if (core.length) { shown.current = true; setMarkets(core); setMode("live"); }
+    }
+    const results = await load(true);
     const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     const failed = results.filter((r) => r.status === "rejected").length;
     setError(failed ? `${failed} of ${results.length} markets couldn't be read from the chain.` : undefined);
