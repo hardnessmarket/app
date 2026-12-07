@@ -507,9 +507,9 @@ export function MarketPage({ id }: { id: string }) {
           <div className="slot slot--trade">{m.live ? <LiveTradePanel m={m} /> : <DemoTradePanel price={price ?? 0.5} setPrice={setDemoPrice} />}</div>
         </div>
         <div className="stack">
+          {m.live && <div className="slot slot--shares"><SharesPanel m={m} /></div>}
           <div className="slot slot--book"><LiquidityCard m={m} price={price} /></div>
           <div className="slot slot--lp"><LiquidityPanel m={m} /></div>
-          {m.live && <div className="slot slot--shares"><SharesPanel m={m} /></div>}
         </div>
         <div className="slot slot--break"><BreakBox m={m} /></div>
         <div className="slot slot--guide"><CurveGuideCard m={m} /></div>
