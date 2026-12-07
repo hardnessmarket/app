@@ -37,7 +37,7 @@ export function Footer() {
           <Lockjaw mood="smug" size={44} />
           <div>
             <b>hardness<em>market</em></b>
-            <p className="small muted">The only trustless prediction market on whether widely used cryptography will be broken by a date. Markets settle automatically with proofs instead of trust.</p>
+            <p className="small muted">The only trustless prediction market on whether widely used cryptography will be broken before a deadline. Markets settle automatically with proofs instead of trust.</p>
           </div>
         </div>
         <div className="footer__links">
