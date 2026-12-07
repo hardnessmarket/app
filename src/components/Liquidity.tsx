@@ -209,7 +209,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
           <button className="btn btn--paper btn--block" disabled={!!state.busy} onClick={() => withdraw(mine)}>Withdraw everything</button>
         )}
         {mine.length > 0 && (
-          <p className="tiny muted">Withdrawals send the position's USDC and YES straight to your wallet. Once the market resolves, redeem winning shares in “Your shares”.</p>
+          <p className="tiny muted">Withdrawals send the position's USDC and YES straight to your wallet. Once the market resolves, redeem winning shares under “Balance”.</p>
         )}
 
         {open ? (

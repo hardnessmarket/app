@@ -232,7 +232,7 @@ export function SharesPanel({ m }: { m: MarketView }) {
 
   return (
     <div className="card">
-      <h3>Your shares</h3>
+      <h3>Balance</h3>
       <WalletGate>
         {b && (
           <div className="wallet wallet--big">
