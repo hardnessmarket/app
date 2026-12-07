@@ -73,7 +73,8 @@ p { margin: 0 0 0.8em; }
 @media (prefers-color-scheme: dark) { .topbar, .footer, .ticker { border-color: #000; } .chip--on { background: var(--c-lemon); color: #1b1530; } .callout { border-color: var(--c-steel); } }
 .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; }
 .logo em { font-style: normal; color: var(--c-tomato); }
-.logo:hover .lockjaw { animation: wiggle 0.5s ease; }
+.logo:hover .brandmark .lockjaw { animation: wiggle 0.5s ease; }
+.brandmark { flex: none; }
 .topbar nav { display: flex; gap: 6px; flex-wrap: wrap; }
 .topbar nav a { text-decoration: none; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 2px solid transparent; }
 .topbar nav a:hover { border-color: var(--ink); background: var(--c-lemon); color: #1b1530; }

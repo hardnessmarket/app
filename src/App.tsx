@@ -3,7 +3,7 @@ import { WalletMenu } from "./components/WalletMenu";
 import { Home, HowItWorks, Markets } from "./components/Home";
 import { MarketPage } from "./components/MarketPage";
 import { CurvesPage } from "./components/CurvesPage";
-import { Lockjaw } from "./components/Lockjaw";
+import { BrandMark } from "./components/BrandMark";
 import { Footer } from "./components/Footer";
 import { AppDataProvider, useApp } from "./chain/AppData";
 
@@ -89,7 +89,7 @@ function Shell() {
       <Ribbon />
       <header className="topbar">
         <a className="logo" href="#/">
-          <Lockjaw mood="smug" size={34} />
+          <BrandMark size={40} />
           <span>hardness<em>market</em></span>
         </a>
         <nav>

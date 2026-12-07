@@ -1,4 +1,4 @@
-import { Lockjaw } from "./Lockjaw";
+import { BrandMark } from "./BrandMark";
 
 const GITHUB = "https://github.com/hardnessmarket";
 const X_PROFILE = "https://x.com/davidtperk";
@@ -34,7 +34,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer__top">
         <div className="footer__brand">
-          <Lockjaw mood="smug" size={44} />
+          <BrandMark size={56} />
           <div>
             <b>hardness<em>market</em></b>
             <p className="small muted">The only trustless prediction market on whether widely used cryptography will be broken before a deadline. Markets settle automatically with proofs instead of trust.</p>
