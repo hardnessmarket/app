@@ -78,7 +78,7 @@ cast send <KnownKey fixture> "submitProof(uint256)" 1 --private-key <anvil accou
 2. Use a dedicated RPC endpoint (Alchemy, Infura, QuickNode or similar) as `rpcUrl`, restricted to your domain. Every visitor polls it every 15 seconds; free public endpoints rate-limit and limit log queries.
 3. Optional but recommended: deploy the subgraph and set `subgraphUrl` (see [subgraph/README.md](subgraph/README.md)). Without it, each new visitor reads trade history from the chain, which takes a few seconds per market and is then cached in their browser.
 4. `npm run build` and upload `dist/` to any static host. The build refuses a `markets.json` that points at a local chain.
-   - On Cloudflare Pages, `functions/_middleware.ts` blocks the hosted site for visitors in the United States and its territories (HTTP 451). `public/_routes.json` runs it on page loads only. It does nothing on other hosts or when you run the app yourself.
+   - On Cloudflare Pages, `functions/_middleware.ts` blocks the hosted site for visitors in the United States and its territories, and in comprehensively sanctioned countries and regions (Cuba, Iran, North Korea, Syria, Crimea, Donetsk, Luhansk), with HTTP 451. `public/_routes.json` runs it on page loads only. It does nothing on other hosts or when you run the app yourself.
    - Fill in the LLC name, state and contact email in `src/legal.ts` before launch. They appear in the Terms of Service (`#/terms`) and Privacy Policy (`#/privacy`).
 5. Open the site with a wallet on the right network, then check:
    - every market loads with the right deadline, odds and volume;

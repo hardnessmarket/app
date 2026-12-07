@@ -1,8 +1,15 @@
 // Cloudflare Pages middleware: blocks the hosted site (hardness.market) for visitors in the United States and its
-// territories. It runs only on Cloudflare Pages, so builds of the open-source app served anywhere else are unaffected.
+// territories, and in comprehensively sanctioned countries and regions. It runs only on Cloudflare Pages, so builds of the open-source app served anywhere else are unaffected.
 // public/_routes.json limits it to page loads; hashed files under /assets/ skip it.
 
-const BLOCKED = new Set(["US", "PR", "GU", "VI", "AS", "MP", "UM"]);
+// The United States and its territories.
+const US = ["US", "PR", "GU", "VI", "AS", "MP", "UM"];
+// Comprehensively sanctioned countries: Cuba, Iran, North Korea, Syria.
+const SANCTIONED = ["CU", "IR", "KP", "SY"];
+const BLOCKED = new Set([...US, ...SANCTIONED]);
+// Sanctioned regions of Ukraine, by ISO 3166-2 code: Crimea, Sevastopol, Donetsk, Luhansk. Cloudflare may report them
+// under UA or RU, so match the region code under either.
+const BLOCKED_REGIONS = new Set(["43", "40", "14", "09"]);
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -25,20 +32,23 @@ const PAGE = `<!doctype html>
 <body>
 <main>
   <h1>hardness<em>market</em></h1>
-  <p>This website isn't available in the United States or its territories.</p>
+  <p>This website isn't available in your country or region.</p>
   <p>The Hardnessmarket contracts and web app are open source on <a href="https://github.com/hardnessmarket">GitHub</a>.</p>
 </main>
 </body>
 </html>`;
 
 interface Ctx {
-  request: Request & { cf?: { country?: string } };
+  request: Request & { cf?: { country?: string; regionCode?: string } };
   next: () => Promise<Response>;
 }
 
 export const onRequest = async ({ request, next }: Ctx): Promise<Response> => {
   const country = request.cf?.country ?? request.headers.get("cf-ipcountry") ?? "";
-  if (!BLOCKED.has(country.toUpperCase())) return next();
+  const c = country.toUpperCase();
+  const region = (request.cf?.regionCode ?? "").toUpperCase();
+  const blocked = BLOCKED.has(c) || ((c === "UA" || c === "RU") && BLOCKED_REGIONS.has(region));
+  if (!blocked) return next();
   return new Response(PAGE, {
     status: 451,
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", vary: "cf-ipcountry" },
