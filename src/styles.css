@@ -94,6 +94,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
 .btn--paper { background: #fff7e8; }
 .btn--ink { background: var(--ink); color: var(--c-lemon); }
 .btn--block { width: 100%; }
+.btn--block + p, .btn--block + .verdict { margin-top: 16px; } /* clear the button's 5px drop shadow */
 .chip { font: inherit; font-size: 0.85rem; font-weight: 700; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 999px; background: #fff7e8; color: #1b1530; cursor: pointer; white-space: nowrap; }
 .chip:hover { background: var(--c-lemon); }
 .chip--on { background: var(--ink); color: var(--c-lemon); }
