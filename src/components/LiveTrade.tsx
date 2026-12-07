@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatUnits, maxUint128, parseUnits, type Address } from "viem";
 import { erc20Abi, hardnessMarketAbi } from "../chain/abi";
 import { useApp, useReadyWallet } from "../chain/AppData";
@@ -128,6 +128,15 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   const approved = !!b && !!amt && b.allowance[meta.send] >= amt;
   const short = !!b && !!amt && amt > balance;
   const open = m.status === "open" && m.deadline > Date.now() / 1000;
+  const { chain } = useApp();
+  const c = curveById(m.curve);
+  const [converting, setConverting] = useState(false);
+  const closeConvert = useCallback(() => setConverting(false), []);
+  // After resolution: one button redeems every winning share.
+  const winner: Token | null = m.status === "broken" ? "YES" : m.status === "held" ? "NO" : null;
+  const won = winner && b ? b[winner] : 0n;
+  const { state: redeemState, run: runRedeem } = useTx();
+  const redeem = () => runRedeem(`Redeemed ${fmt(won)} ${winner} for ${fmt(won)} USDC.`, (write) => write({ label: `Redeem ${winner}`, address: m.address as Address, abi: hardnessMarketAbi, functionName: "redeem", args: [won] }).then(() => {})).then(reload);
 
   // Exact quote by simulating the swap when the market can already pull the input; else a spot estimate.
   useEffect(() => {
@@ -165,9 +174,32 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
     <div className="card trade">
       <div className="trade__head">
         <h3>Make a prediction</h3>
-        <span className="chip chip--quiet">live</span>
+        {b && (
+          <div className="trade__balances">
+            <span title="USDC: digital dollars, used to buy shares">💵 {fmt(b.USDC)}</span>
+            <span title={`YES shares: each pays 1 USDC if ${c.name} breaks by ${dateStr(m.deadline)}`}>💥 {fmt(b.YES)} YES</span>
+            <span title="NO shares: each pays 1 USDC if it doesn't">🛡️ {fmt(b.NO)} NO</span>
+            <button type="button" className="chip trade__convert" aria-expanded={converting} onClick={() => setConverting((v) => !v)}>Convert</button>
+          </div>
+        )}
+        {b && converting && <ConvertPopout m={m} b={b} reload={reload} onClose={closeConvert} />}
       </div>
-      {!open && <p className="verdict verdict--miss">Trading is closed. {m.status === "broken" ? "YES won." : "NO won."} Redeem your winning shares below.</p>}
+      {!open && (
+        <div className="verdict verdict--miss">
+          Trading is closed. {winner} won: each {winner} share redeems for 1 USDC.
+          {won > 0n && (
+            <button className="btn btn--ink btn--block trade__redeem" disabled={!!redeemState.busy} onClick={redeem}>
+              Redeem {fmt(won)} {winner} for {fmt(won)} USDC
+            </button>
+          )}
+        </div>
+      )}
+      <TxStatus s={redeemState} />
+      {b && open && b.USDC === 0n && b.YES === 0n && b.NO === 0n && (
+        <p className="small trade__start">
+          <b>To get started,</b> send USDC on {chain?.name ?? "Ethereum"} to this wallet, for example by withdrawing it from a crypto exchange.
+        </p>
+      )}
       <div className="seg" role="tablist" aria-label="Trade side">
         {sides.map((s) => (
           <button key={s.side} role="tab" aria-selected={side === s.side} className={`seg__btn ${s.side.endsWith("Yes") ? "is-yes" : "is-no"} ${side === s.side ? "is-on" : ""}`} onClick={() => setSide(s.side)}>
@@ -203,89 +235,54 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   );
 }
 
-/** What the wallet holds for this market, how to get started, and the non-trading ways in and out of shares. */
-export function SharesPanel({ m }: { m: MarketView }) {
-  const { chain } = useApp();
-  const { b, reload } = useBalances(m);
+/** Popout for converting USDC to and from YES + NO pairs: the non-trading way in and out of shares. */
+function ConvertPopout({ m, b, reload, onClose }: { m: MarketView; b: Balances; reload: () => void; onClose: () => void }) {
   const { state, run } = useTx();
   const [amount, setAmount] = useState("10");
   const amt = parse(amount);
   const open = m.status === "open" && m.deadline > Date.now() / 1000;
-  const winner: Token | null = m.status === "broken" ? "YES" : m.status === "held" ? "NO" : null;
   const market = m.address as Address;
-  const c = curveById(m.curve);
-  const empty = b && b.USDC === 0n && b.YES === 0n && b.NO === 0n;
-  // What each action can use right now. Unknown balances (still loading) don't block.
-  const pairs = b ? (b.YES < b.NO ? b.YES : b.NO) : undefined;
-  const short = (have: bigint | undefined) => !!amt && have !== undefined && amt > have;
-  const splitShort = short(b?.USDC);
-  const mergeShort = short(pairs);
-  const warning =
-    splitShort && mergeShort && pairs! > 0n ? `You only have ${fmt(b!.USDC)} USDC and ${fmt(pairs!)} YES + NO pairs.`
-    : splitShort && mergeShort ? `You only have ${fmt(b!.USDC)} USDC to convert.`
-    : null;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node) && !(e.target as Element).closest?.(".trade__convert")) onClose(); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [onClose]);
+  const pairs = b.YES < b.NO ? b.YES : b.NO;
+  const splitShort = !!amt && amt > b.USDC;
+  const mergeShort = !!amt && amt > pairs;
 
   const split = () => run(`Converted ${amount} USDC into ${amount} YES + ${amount} NO.`, async (write) => {
     if (!amt || !m.contracts) return;
-    if (!b || b.allowance.USDC < amt) await write({ label: "Approve USDC", address: m.contracts.usdc, abi: erc20Abi, functionName: "approve", args: [market, amt] });
+    if (b.allowance.USDC < amt) await write({ label: "Approve USDC", address: m.contracts.usdc, abi: erc20Abi, functionName: "approve", args: [market, amt] });
     await write({ label: "Convert USDC to YES + NO", address: market, abi: hardnessMarketAbi, functionName: "split", args: [amt] });
   }).then(reload);
   const merge = () => run(`Converted ${amount} YES + NO pairs into ${amount} USDC.`, (write) => write({ label: "Convert YES + NO to USDC", address: market, abi: hardnessMarketAbi, functionName: "merge", args: [amt!] }).then(() => {})).then(reload);
-  const won = winner && b ? b[winner] : 0n;
-  const redeem = () => run(`Redeemed ${fmt(won)} ${winner} for ${fmt(won)} USDC.`, (write) => write({ label: `Redeem ${winner}`, address: market, abi: hardnessMarketAbi, functionName: "redeem", args: [won] }).then(() => {})).then(reload);
-
-  const hint = (side: "YES" | "NO") =>
-    winner ? (winner === side ? "Winning shares: each redeems for 1 USDC." : `Worth nothing: the market resolved ${winner}.`)
-    : side === "YES" ? `Each pays 1 USDC if ${c.name} breaks by ${dateStr(m.deadline)}.`
-    : "Each pays 1 USDC if it doesn't.";
 
   return (
-    <div className="card">
-      <h3>Balance</h3>
-      <WalletGate>
-        {b && (
-          <ul className="balances">
-            <li><span className="balances__name">💵 USDC</span><b>{fmt(b.USDC)}</b><span className="balances__hint">Digital dollars, used to buy shares.</span></li>
-            <li><span className="balances__name">💥 YES</span><b>{fmt(b.YES)}</b><span className="balances__hint">{hint("YES")}</span></li>
-            <li><span className="balances__name">🛡️ NO</span><b>{fmt(b.NO)}</b><span className="balances__hint">{hint("NO")}</span></li>
-          </ul>
-        )}
-        {empty && open && (
-          <p className="small balances__start">
-            <b>To get started,</b> send USDC on {chain?.name ?? "Ethereum"} to this wallet, for example by withdrawing it from a crypto exchange.
-            Then buy YES or NO under <b>Make a prediction</b>.
-          </p>
-        )}
-        {winner && won > 0n && (
-          <button className="btn btn--ink btn--block" disabled={!!state.busy} onClick={redeem}>
-            Redeem {fmt(won)} {winner} for {fmt(won)} USDC
-          </button>
-        )}
-        {(open || (pairs ?? 0n) > 0n) && (
-          <details className="shares__convert">
-            <summary>Convert between USDC and YES + NO pairs</summary>
-            <p className="tiny muted">
-              Optional. 1 USDC converts into 1 YES + 1 NO{open ? "" : " only while trading is open"}, and a YES + NO pair converts back
-              into 1 USDC at any time. A pair is always worth 1 USDC, since exactly one side pays out.
-            </p>
-            <label className="field">
-              <span>Amount</span>
-              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
-            </label>
-            {b && (
-              <div className="shares__max tiny">
-                Max: <button type="button" className="linkish" onClick={() => setAmount(raw(b.USDC))}>{fmt(b.USDC)} USDC</button>
-                {pairs! > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(pairs!))}>{fmt(pairs!)} pairs</button></>}
-              </div>
-            )}
-            <div className="shares__actions">
-              <button className="chip" disabled={!amt || !open || splitShort || !!state.busy} onClick={split} title={splitShort ? "Not enough USDC" : undefined}>USDC → YES + NO</button>
-              <button className="chip" disabled={!amt || mergeShort || !!state.busy} onClick={merge} title={mergeShort ? "Not enough YES + NO pairs" : undefined}>YES + NO → USDC</button>
-            </div>
-            {warning && <p className="small warn" role="status">{warning}</p>}
-          </details>
-        )}
-      </WalletGate>
+    <div className="popout" ref={ref} role="dialog" aria-label="Convert">
+      <div className="popout__head">
+        <b>Convert</b>
+        <button type="button" className="linkish" onClick={onClose} aria-label="Close">✕</button>
+      </div>
+      <p className="tiny muted">
+        1 USDC converts into 1 YES + 1 NO{open ? "" : " only while trading is open"}, and a YES + NO pair converts back into 1 USDC
+        at any time. A pair is always worth 1 USDC, since exactly one side pays out.
+      </p>
+      <label className="field">
+        <span>Amount</span>
+        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
+      </label>
+      <div className="shares__max tiny">
+        Max: <button type="button" className="linkish" onClick={() => setAmount(raw(b.USDC))}>{fmt(b.USDC)} USDC</button>
+        {pairs > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(pairs))}>{fmt(pairs)} pairs</button></>}
+      </div>
+      <div className="shares__actions">
+        <button className="chip" disabled={!amt || !open || splitShort || !!state.busy} onClick={split} title={splitShort ? "Not enough USDC" : undefined}>USDC → YES + NO</button>
+        <button className="chip" disabled={!amt || mergeShort || !!state.busy} onClick={merge} title={mergeShort ? "Not enough YES + NO pairs" : undefined}>YES + NO → USDC</button>
+      </div>
       <TxStatus s={state} />
     </div>
   );

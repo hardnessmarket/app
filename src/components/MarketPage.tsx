@@ -8,7 +8,7 @@ import { useTx } from "../chain/tx";
 import { CURVE_GUIDE } from "../curveGuide";
 import { challengeHash, curveById, deriveChallenge, dstFor, parseScalar, publicChallenge, publicDstFor, samePoint, scalarMatches } from "../curves";
 import { Lockjaw } from "./Lockjaw";
-import { BlockLink, LiveTradePanel, SharesPanel, TxStatus, WalletGate } from "./LiveTrade";
+import { BlockLink, LiveTradePanel, TxStatus, WalletGate } from "./LiveTrade";
 import { LiquidityCard, LiquidityPanel, MarketStats } from "./Liquidity";
 import { PriceChart } from "./PriceChart";
 import { CopyIcon, BreakOMeter, CurveSticker, dateStr, pct, shortHex } from "./bits";
@@ -508,7 +508,6 @@ export function MarketPage({ id }: { id: string }) {
         </div>
         <div className="stack">
           <div className="slot slot--trade">{m.live ? <LiveTradePanel m={m} /> : <DemoTradePanel price={price ?? 0.5} setPrice={setDemoPrice} />}</div>
-          {m.live && <div className="slot slot--shares"><SharesPanel m={m} /></div>}
           <div className="slot slot--lp"><LiquidityPanel m={m} /></div>
         </div>
         <div className="slot slot--break"><BreakBox m={m} /></div>
