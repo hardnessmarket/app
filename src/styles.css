@@ -606,7 +606,7 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 /* Market page slots: desktop keeps two columns; narrow screens interleave them so the trade panel sits under the odds. */
 .slot:empty { display: none; }
 .slot, .slot--odds { min-width: 0; }
-.slot--break { grid-column: 1 / -1; }
+.slot--break, .slot--guide { grid-column: 1 / -1; }
 @media (max-width: 900px) {
   .market__layout > .stack { display: contents; }
   .slot--odds { order: 1; }
