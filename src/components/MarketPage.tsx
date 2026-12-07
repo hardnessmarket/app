@@ -268,6 +268,7 @@ function MarketChallenge({ m }: { m: MarketView }) {
   const mixed = useMemo(() => {
     try { return "0x" + bytesToHex(challengeHash(m.anchor, m.curve, m.seed)); } catch { return null; }
   }, [m.anchor, m.curve, m.seed]);
+  const msg = mixed && mixed + "0".repeat(64);
   const p = m.challenge;
   const rows: [string, string][] = p
     ? m.curve === 5
@@ -337,9 +338,24 @@ function MarketChallenge({ m }: { m: MarketView }) {
             <div>
               <h4>Turn it into a point</h4>
               <p className="facts__hint">
-                RFC 9380 <code>hash_to_curve</code> maps that number, followed by 32 zero bytes, onto the curve with this tag. The result must equal the challenge point above.
+                <code>point = hash_to_curve(msg, DST)</code>, the standard RFC 9380 method for this curve. The result must equal the challenge point above.
               </p>
-              <span className="hexline"><code>{dstFor(m.curve)}</code><CopyIcon text={dstFor(m.curve)} what="tag" /></span>
+              <dl className="checksteps__list">
+                <div>
+                  <dt>msg</dt>
+                  <dd>
+                    {msg && <span className="hexline"><code>{msg}</code><CopyIcon text={msg} what="message" /></span>}
+                    <span className="facts__hint">The hash from step 2, followed by 32 zero bytes.</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>DST (domain separation tag)</dt>
+                  <dd>
+                    <span className="hexline"><code>"{dstFor(m.curve)}"</code><CopyIcon text={dstFor(m.curve)} what="tag" /></span>
+                    <span className="facts__hint">Text mixed into the hashing, so this point can't be reused from any other protocol.</span>
+                  </dd>
+                </div>
+              </dl>
             </div>
           </li>
         </ol>
