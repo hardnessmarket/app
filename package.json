@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:site": "cp deploy/markets.json public/markets.json && npm run build"
   },
   "dependencies": {
     "@noble/curves": "1.9.7",

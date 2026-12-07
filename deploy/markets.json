@@ -1,0 +1,7 @@
+{
+  "chainId": 11155111,
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "registry": "0x814Ed36D9B7B9542E60316B36c330c98CB402FA3",
+  "fromBlock": 12285449,
+  "markets": ["0xb525690bC3c9D6afB540F8063B89A71B4388aA80"]
+}
