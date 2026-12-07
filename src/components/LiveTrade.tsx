@@ -4,7 +4,8 @@ import { erc20Abi, hardnessMarketAbi } from "../chain/abi";
 import { useApp, useReadyWallet } from "../chain/AppData";
 import type { MarketView } from "../chain/market";
 import { useTx, type TxState } from "../chain/tx";
-import { pct, shortHex } from "./bits";
+import { curveById } from "../curves";
+import { dateStr, pct, shortHex } from "./bits";
 
 export type Side = "BuyYes" | "SellYes" | "BuyNo" | "SellNo";
 export const SIDES: { side: Side; idx: number; label: string; send: Token; outLabel: string }[] = [
@@ -202,8 +203,9 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   );
 }
 
-/** Converting USDC to and from YES + NO pairs, and redeeming: the non-trading ways in and out of shares. */
+/** What the wallet holds for this market, how to get started, and the non-trading ways in and out of shares. */
 export function SharesPanel({ m }: { m: MarketView }) {
+  const { chain } = useApp();
   const { b, reload } = useBalances(m);
   const { state, run } = useTx();
   const [amount, setAmount] = useState("10");
@@ -211,12 +213,13 @@ export function SharesPanel({ m }: { m: MarketView }) {
   const open = m.status === "open" && m.deadline > Date.now() / 1000;
   const winner: Token | null = m.status === "broken" ? "YES" : m.status === "held" ? "NO" : null;
   const market = m.address as Address;
+  const c = curveById(m.curve);
+  const empty = b && b.USDC === 0n && b.YES === 0n && b.NO === 0n;
   // What each action can use right now. Unknown balances (still loading) don't block.
   const pairs = b ? (b.YES < b.NO ? b.YES : b.NO) : undefined;
   const short = (have: bigint | undefined) => !!amt && have !== undefined && amt > have;
   const splitShort = short(b?.USDC);
   const mergeShort = short(pairs);
-  const redeemShort = short(winner && b ? b[winner] : undefined);
   const warning =
     splitShort && mergeShort && pairs! > 0n ? `You only have ${fmt(b!.USDC)} USDC and ${fmt(pairs!)} YES + NO pairs.`
     : splitShort && mergeShort ? `You only have ${fmt(b!.USDC)} USDC to convert.`
@@ -228,45 +231,60 @@ export function SharesPanel({ m }: { m: MarketView }) {
     await write({ label: "Convert USDC to YES + NO", address: market, abi: hardnessMarketAbi, functionName: "split", args: [amt] });
   }).then(reload);
   const merge = () => run(`Converted ${amount} YES + NO pairs into ${amount} USDC.`, (write) => write({ label: "Convert YES + NO to USDC", address: market, abi: hardnessMarketAbi, functionName: "merge", args: [amt!] }).then(() => {})).then(reload);
-  const redeem = () => run(`Redeemed ${amount} ${winner} for ${amount} USDC.`, (write) => write({ label: `Redeem ${winner}`, address: market, abi: hardnessMarketAbi, functionName: "redeem", args: [amt!] }).then(() => {})).then(reload);
+  const won = winner && b ? b[winner] : 0n;
+  const redeem = () => run(`Redeemed ${fmt(won)} ${winner} for ${fmt(won)} USDC.`, (write) => write({ label: `Redeem ${winner}`, address: market, abi: hardnessMarketAbi, functionName: "redeem", args: [won] }).then(() => {})).then(reload);
+
+  const hint = (side: "YES" | "NO") =>
+    winner ? (winner === side ? "Winning shares: each redeems for 1 USDC." : `Worth nothing: the market resolved ${winner}.`)
+    : side === "YES" ? `Each pays 1 USDC if ${c.name} breaks by ${dateStr(m.deadline)}.`
+    : "Each pays 1 USDC if it doesn't.";
 
   return (
     <div className="card">
       <h3>Balance</h3>
       <WalletGate>
         {b && (
-          <div className="wallet wallet--big">
-            <span>💵 {fmt(b.USDC)} USDC</span>
-            <span>💥 {fmt(b.YES)} YES</span>
-            <span>🛡️ {fmt(b.NO)} NO</span>
-          </div>
+          <ul className="balances">
+            <li><span className="balances__name">💵 USDC</span><b>{fmt(b.USDC)}</b><span className="balances__hint">Digital dollars, used to buy shares.</span></li>
+            <li><span className="balances__name">💥 YES</span><b>{fmt(b.YES)}</b><span className="balances__hint">{hint("YES")}</span></li>
+            <li><span className="balances__name">🛡️ NO</span><b>{fmt(b.NO)}</b><span className="balances__hint">{hint("NO")}</span></li>
+          </ul>
         )}
-        <label className="field">
-          <span>Amount</span>
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
-        </label>
-        {b && (
-          <div className="shares__max tiny">
-            Max: <button type="button" className="linkish" onClick={() => setAmount(raw(b.USDC))}>{fmt(b.USDC)} USDC</button>
-            {pairs! > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(pairs!))}>{fmt(pairs!)} pairs</button></>}
-            {winner && b[winner] > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(b[winner]))}>{fmt(b[winner])} {winner}</button></>}
-          </div>
+        {empty && open && (
+          <p className="small balances__start">
+            <b>To get started,</b> send USDC on {chain?.name ?? "Ethereum"} to this wallet, for example by withdrawing it from a crypto exchange.
+            Then buy YES or NO under <b>Make a prediction</b>.
+          </p>
         )}
-        <div className="shares__actions">
-          <button className="chip" disabled={!amt || !open || splitShort || !!state.busy} onClick={split} title={splitShort ? "Not enough USDC" : undefined}>USDC → YES + NO</button>
-          <button className="chip" disabled={!amt || mergeShort || !!state.busy} onClick={merge} title={mergeShort ? "Not enough YES + NO pairs" : undefined}>YES + NO → USDC</button>
-          {winner && (
-            <button className="chip" disabled={!amt || redeemShort || !!state.busy} onClick={redeem} title={redeemShort ? `Not enough ${winner}` : undefined}>
-              Redeem {TOKEN_NAME[winner]} → USDC
-            </button>
-          )}
-        </div>
-        {warning && <p className="small warn" role="status">{warning}</p>}
-        <p className="tiny muted">
-          Convert 1 USDC into 1 YES + 1 NO{open ? "" : " (only while trading is open)"}, or a YES + NO pair back into 1 USDC at any time.
-          A pair is always worth 1 USDC, since exactly one side pays out.
-          {winner ? ` The market resolved ${winner}: each ${winner} share redeems for 1 USDC.` : " Once the market resolves, each winning share redeems for 1 USDC."}
-        </p>
+        {winner && won > 0n && (
+          <button className="btn btn--ink btn--block" disabled={!!state.busy} onClick={redeem}>
+            Redeem {fmt(won)} {winner} for {fmt(won)} USDC
+          </button>
+        )}
+        {(open || (pairs ?? 0n) > 0n) && (
+          <details className="shares__convert">
+            <summary>Convert between USDC and YES + NO pairs</summary>
+            <p className="tiny muted">
+              Optional. 1 USDC converts into 1 YES + 1 NO{open ? "" : " only while trading is open"}, and a YES + NO pair converts back
+              into 1 USDC at any time. A pair is always worth 1 USDC, since exactly one side pays out.
+            </p>
+            <label className="field">
+              <span>Amount</span>
+              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
+            </label>
+            {b && (
+              <div className="shares__max tiny">
+                Max: <button type="button" className="linkish" onClick={() => setAmount(raw(b.USDC))}>{fmt(b.USDC)} USDC</button>
+                {pairs! > 0n && <> · <button type="button" className="linkish" onClick={() => setAmount(raw(pairs!))}>{fmt(pairs!)} pairs</button></>}
+              </div>
+            )}
+            <div className="shares__actions">
+              <button className="chip" disabled={!amt || !open || splitShort || !!state.busy} onClick={split} title={splitShort ? "Not enough USDC" : undefined}>USDC → YES + NO</button>
+              <button className="chip" disabled={!amt || mergeShort || !!state.busy} onClick={merge} title={mergeShort ? "Not enough YES + NO pairs" : undefined}>YES + NO → USDC</button>
+            </div>
+            {warning && <p className="small warn" role="status">{warning}</p>}
+          </details>
+        )}
       </WalletGate>
       <TxStatus s={state} />
     </div>
