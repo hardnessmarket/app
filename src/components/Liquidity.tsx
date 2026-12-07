@@ -5,6 +5,7 @@ import { useReadyWallet } from "../chain/AppData";
 import type { MarketView } from "../chain/market";
 import { amountsForLiquidity, reserves, sqrtForYes, ticksForYes, usdcToMove, yesAtTick, yesBetween, type Position } from "../chain/pool";
 import { useTx } from "../chain/tx";
+import { RESTRICTED_NOTE, useRestricted } from "../geo";
 import { TxStatus, WalletGate, useBalances } from "./LiveTrade";
 import { pct, usd } from "./bits";
 
@@ -131,6 +132,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
   const market = m.address as `0x${string}`;
   const price = m.price;
   const open = m.status === "open" && m.deadline > Date.now() / 1000;
+  const restricted = useRestricted();
   const mine = wallet ? pool.positions.filter((p) => p.owner.toLowerCase() === wallet.address.toLowerCase()) : [];
 
   /** What a position would pay out right now, in pool token order and by name. */
@@ -230,7 +232,8 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
               <p className="small warn">Pick a range between 0% and 100% with “from” below “to”, and a budget above zero.</p>
             )}
             {plan?.error && <p className="small warn">{plan.error}</p>}
-            <button className="btn btn--tomato btn--block" disabled={!plan || !!plan.error || plan.L === 0n || !!state.busy} onClick={add}>Add liquidity</button>
+            {restricted && <p className="small warn" role="status">{RESTRICTED_NOTE}</p>}
+            <button className="btn btn--tomato btn--block" disabled={restricted || !plan || !!plan.error || plan.L === 0n || !!state.busy} onClick={add}>{restricted ? "Not available in your region" : "Add liquidity"}</button>
             <p className="tiny muted">
               A wide range (like 1–99%) works at any price. A narrow one around the current odds makes trades move the price less, but only while the odds stay inside it.
               Adding liquidity also gives you NO shares; keep them or sell them.

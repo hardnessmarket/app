@@ -631,3 +631,7 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .trade__balances span { cursor: help; white-space: nowrap; }
 .trade__redeem { margin-top: 10px; }
 .trade__start { background: var(--c-lemon); border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+
+/* shown on the homepage where trading is restricted (src/geo.ts) */
+.geo-banner { margin: 18px 0 0; padding: 12px 16px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--c-lemon); color: #1b1530; box-shadow: 3px 3px 0 var(--ink); font-size: 0.95rem; }
+.geo-banner a { color: inherit; }

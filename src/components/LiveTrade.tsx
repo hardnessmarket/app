@@ -5,6 +5,7 @@ import { useApp, useReadyWallet } from "../chain/AppData";
 import type { MarketView } from "../chain/market";
 import { useTx, type TxState } from "../chain/tx";
 import { curveById } from "../curves";
+import { RESTRICTED_NOTE, useRestricted } from "../geo";
 import { dateStr, pct, shortHex } from "./bits";
 
 export type Side = "BuyYes" | "SellYes" | "BuyNo" | "SellNo";
@@ -131,6 +132,7 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
   const approved = !!b && !!amt && b.allowance[meta.send] >= amt;
   const short = !!b && !!amt && amt > balance;
   const open = m.status === "open" && m.deadline > Date.now() / 1000;
+  const restricted = useRestricted();
   const { chain } = useApp();
   const c = curveById(m.curve);
   // After resolution: one button redeems every winning share.
@@ -227,9 +229,10 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
         <div><span>Current odds</span><b>{m.price === null ? "–" : pct(m.price)}</b></div>
       </div>
       {quote?.unfillable && <p className="small warn" role="status">{THIN}</p>}
+      {restricted && open && <p className="small warn" role="status">{RESTRICTED_NOTE}</p>}
       <WalletGate>
-        <button className={`btn btn--block ${side.endsWith("Yes") ? "btn--tomato" : "btn--mint"}`} disabled={!amt || short || !open || !!state.busy || !!quote?.unfillable} onClick={submit}>
-          {short ? `Not enough ${TOKEN_NAME[meta.send]}` : !approved && amt ? `Approve & ${meta.label}` : meta.label}
+        <button className={`btn btn--block ${side.endsWith("Yes") ? "btn--tomato" : "btn--mint"}`} disabled={!amt || short || !open || restricted || !!state.busy || !!quote?.unfillable} onClick={submit}>
+          {restricted ? "Not available in your region" : short ? `Not enough ${TOKEN_NAME[meta.send]}` : !approved && amt ? `Approve & ${meta.label}` : meta.label}
         </button>
       </WalletGate>
       <TxStatus s={state} />

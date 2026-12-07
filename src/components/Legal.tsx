@@ -62,7 +62,7 @@ export function Terms() {
             <li>Using the Site and the Protocol is legal where you are and for you.</li>
           </ul>
           <p>
-            We block access to the Site from the United States. Don't use a VPN or any other means to get around this or any
+            We turn off trading on the Site for visitors in the United States and other restricted places. Don't use a VPN or any other means to get around this or any
             other restriction. We may refuse or end access to the Site for anyone, at any time, for any reason.
           </p>
         </>],
@@ -200,7 +200,7 @@ export function Privacy() {
           <ul>
             <li>
               <b>Our hosting provider</b> (Cloudflare) delivers the Site. It keeps standard request logs and uses your IP
-              address to work out your country, which we use only to block access from restricted places. We don't keep a copy.
+              address to work out your country, which we use only to turn off trading for restricted places. We don't keep a copy.
             </li>
             <li>
               <b>An Ethereum RPC provider</b> reads market data from the blockchain. When your wallet is connected, its requests
