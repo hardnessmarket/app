@@ -21,7 +21,7 @@ function Hero() {
       <div className="hero__copy">
         <p className="eyebrow">a prediction market with zero oracles</p>
         <h1>
-          Will anyone <span className="squiggle">crack</span> the curve?
+          Will anyone <span className="squiggle">break</span> the curve?
         </h1>
         <p className="lede">
           Predict whether the elliptic-curve cryptography behind wallets, passkeys and signatures gets broken before a deadline.
@@ -96,7 +96,7 @@ function ExpiryRow({ m }: { m: MarketView }) {
   return (
     <a className={`expiry ${done ? "expiry--done" : ""}`} href={`#/market/${m.key}`}>
       <span className="expiry__date">{done ? "" : "by "}{shortDate(m.deadline)}</span>
-      {m.status === "cracked" && <span className="expiry__pill expiry__pill--yes">YES won</span>}
+      {m.status === "broken" && <span className="expiry__pill expiry__pill--yes">YES won</span>}
       {m.status === "held" && <span className="expiry__pill expiry__pill--no">NO won</span>}
       {m.volume ? <span className="expiry__vol">{compactUsd(m.volume)} vol</span> : null}
       {!done && <span className="expiry__pill">{m.price === null ? "–" : pct(m.price)}<small> YES</small></span>}
@@ -124,7 +124,7 @@ function CurveCard({ curve, markets, i }: { curve: CurveId; markets: MarketView[
         <CurveSticker curve={curve} />
         <span className="chip chip--quiet">{open.length} open</span>
       </div>
-      <h3>Will {c.short} crack?</h3>
+      <h3>Will {c.short} break?</h3>
       <p className="muted small">{c.nickname} · {c.usedBy}</p>
       <TermChart markets={open} />
       {open.length === 0 && <p className="small muted">No open markets right now.{done.length ? " Past results:" : ""}</p>}
@@ -165,9 +165,9 @@ export function Markets({ compact }: { compact?: boolean }) {
 export function HowItWorks() {
   const panels: { n: number; title: string; body: string; mood: Mood; color: string }[] = [
     { n: 1, title: "A challenge nobody can cheat", body: "Each market turns a recent Ethereum block hash into a public key. Nobody, not even the market's creator, knows the private key behind it.", mood: "smug", color: "var(--c-lemon)" },
-    { n: 2, title: "Pick a side", body: "Buy YES if you think the curve will crack, or NO if you think it will hold. A winning share pays 1 USDC, so a 7¢ price means the market thinks a break is about 7% likely.", mood: "wow", color: "var(--c-sky)" },
+    { n: 2, title: "Pick a side", body: "Buy YES if you think the curve will break, or NO if you think it will hold. A winning share pays 1 USDC, so a 7¢ price means the market thinks a break is about 7% likely.", mood: "wow", color: "var(--c-sky)" },
     { n: 3, title: "Proofs, not claims", body: "YES wins only if someone submits the private key on-chain: for this challenge, or for any public challenge on the same curve.", mood: "nervous", color: "var(--c-bubblegum)" },
-    { n: 4, title: "It settles itself", body: "A proof accepted before the deadline? YES pays out instantly. Deadline passes with no proof? NO pays out. Nobody has to vote.", mood: "cracked", color: "var(--c-mint)" },
+    { n: 4, title: "It settles itself", body: "A proof accepted before the deadline? YES pays out instantly. Deadline passes with no proof? NO pays out. Nobody has to vote.", mood: "broken", color: "var(--c-mint)" },
   ];
   return (
     <section className="section" id="how">

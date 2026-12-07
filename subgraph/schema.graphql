@@ -1,0 +1,136 @@
+"""
+One market from the deployment list. Amounts are raw six-decimal integers (USDC, YES and NO
+all use six decimals). Times are Ethereum block timestamps in seconds.
+"""
+type Market @entity(immutable: false) {
+  "The market contract's address."
+  id: Bytes!
+  "The Uniswap v4 pool the market trades through."
+  poolId: Bytes!
+  "True when USDC is the pool's currency0, so the pool price is NO-side up (YES = 1 / price)."
+  usdcIs0: Boolean!
+  "Curves.Id: 0 secp256k1, 1 P-256, 2 BLS12-381 G1, 3 BN254, 4 edwards25519, 5 BLS12-381 G2."
+  curve: Int!
+  "Last second (inclusive) at which a proof counts for YES, and trading ends."
+  deadline: BigInt!
+  "The market that holds this market's challenge (itself for an independent challenge)."
+  anchor: Bytes!
+  "Pool price when the market opened."
+  openingPrice: BigDecimal!
+  "YES price after the latest trade, between 0 and 1."
+  price: BigDecimal!
+  "The pool's sqrtPriceX96 after the latest trade, for exact client-side math."
+  sqrtPriceX96: BigInt!
+  tick: Int!
+  "USDC that changed hands in trades."
+  volume: BigInt!
+  trades: Int!
+  createdAt: BigInt!
+  lastTradeAt: BigInt
+  "When the shared challenge was solved on-chain (set on every market sharing the anchor)."
+  challengeSolvedAt: BigInt
+  "When the curve's first public challenge was proved on-chain."
+  publicBreakAt: BigInt
+  positions: [Position!]! @derivedFrom(field: "market")
+}
+
+"A trade through the market's swap function."
+type Trade @entity(immutable: true) {
+  "Transaction hash and log index."
+  id: Bytes!
+  market: Market!
+  trader: Bytes!
+  "0 BuyYes, 1 SellYes, 2 BuyNo, 3 SellNo."
+  side: Int!
+  recipient: Bytes!
+  input: BigInt!
+  output: BigInt!
+  "USDC that changed hands: BuyYes input, BuyNo input minus the rebate, sells the output."
+  usdc: BigInt!
+  "YES price after the trade."
+  price: BigDecimal!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transaction: Bytes!
+}
+
+"The YES price after a pool event (opening or trade)."
+type PricePoint @entity(immutable: true) {
+  "Transaction hash and log index."
+  id: Bytes!
+  market: Market!
+  price: BigDecimal!
+  sqrtPriceX96: BigInt!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  "Position of the event in its block; with blockNumber, orders events within one timestamp."
+  logIndex: BigInt!
+}
+
+"Price and volume for one market over one UTC hour."
+type PriceHour @entity(immutable: false) {
+  "Market address and hour index (timestamp / 3600)."
+  id: Bytes!
+  market: Market!
+  "First second of the hour."
+  start: BigInt!
+  open: BigDecimal!
+  high: BigDecimal!
+  low: BigDecimal!
+  close: BigDecimal!
+  "Time of the last price change in the hour."
+  closeAt: BigInt!
+  volume: BigInt!
+  trades: Int!
+}
+
+"Price and volume for one market over one UTC day."
+type PriceDay @entity(immutable: false) {
+  "Market address and day index (timestamp / 86400)."
+  id: Bytes!
+  market: Market!
+  "First second of the day."
+  start: BigInt!
+  open: BigDecimal!
+  high: BigDecimal!
+  low: BigDecimal!
+  close: BigDecimal!
+  closeAt: BigInt!
+  volume: BigInt!
+  trades: Int!
+}
+
+"One liquidity provider's position in one tick range. The pool sees the market as the owner; the salt names the provider."
+type Position @entity(immutable: false) {
+  "Market, salt, lower tick and upper tick."
+  id: Bytes!
+  market: Market!
+  owner: Bytes!
+  lower: Int!
+  upper: Int!
+  "Liquidity units; zero once fully withdrawn."
+  liquidity: BigInt!
+  updatedAt: BigInt!
+}
+
+"The first on-chain proof for a curve's public challenge."
+type PublicBreak @entity(immutable: true) {
+  "The curve id as bytes."
+  id: Bytes!
+  curve: Int!
+  timestamp: BigInt!
+  message: Bytes!
+  dst: Bytes!
+  scalar: BigInt!
+  transaction: Bytes!
+}
+
+"A solved market challenge, recorded by its anchor."
+type ChallengeSolution @entity(immutable: true) {
+  "The anchor market's address."
+  id: Bytes!
+  anchor: Market!
+  timestamp: BigInt!
+  scalar: BigInt!
+  transaction: Bytes!
+}

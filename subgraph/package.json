@@ -1,0 +1,19 @@
+{
+  "name": "hardnessmarket-subgraph",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate.mjs --deployment ../public/markets.json",
+    "codegen": "graph codegen",
+    "build": "graph build",
+    "create-local": "graph create --node http://localhost:8020/ hardnessmarket",
+    "deploy-local": "graph deploy --node http://localhost:8020/ --ipfs http://localhost:5001 hardnessmarket --version-label local",
+    "deploy": "graph deploy hardnessmarket"
+  },
+  "devDependencies": {
+    "@graphprotocol/graph-cli": "0.98.1",
+    "@graphprotocol/graph-ts": "0.38.2",
+    "viem": "2.21.54"
+  }
+}

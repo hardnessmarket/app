@@ -48,10 +48,23 @@ export function useBalances(m: MarketView) {
   return { b, reload: load };
 }
 
-export function TxStatus({ s }: { s: TxState }) {
+/** The chain's block explorer (Etherscan), or undefined on a local test chain. */
+export function useExplorer(): string | undefined {
   const { chain } = useApp();
   const local = /localhost|127\.0\.0\.1/.test(chain?.rpcUrls.default.http[0] ?? "");
-  const explorer = !local && chain?.blockExplorers?.default.url;
+  return (!local && chain?.blockExplorers?.default.url) || undefined;
+}
+
+/** "block", linked to the block with this hash on the explorer when there is one. */
+export function BlockLink({ hash, live = true }: { hash: string; live?: boolean }) {
+  const explorer = useExplorer();
+  return live && explorer && /^0x[0-9a-f]{64}$/i.test(hash)
+    ? <a href={`${explorer}/block/${hash}`} target="_blank" rel="noreferrer">block</a>
+    : <>block</>;
+}
+
+export function TxStatus({ s }: { s: TxState }) {
+  const explorer = useExplorer();
   const link = s.hash && (explorer ? <a href={`${explorer}/tx/${s.hash}`} target="_blank" rel="noreferrer">{shortHex(s.hash)}</a> : <code>{shortHex(s.hash)}</code>);
   if (s.busy) return <p className="verdict verdict--wait" role="status">⏳ {s.busy} {link}</p>;
   if (s.error) return <p className="verdict verdict--miss" role="alert">{s.error}</p>;
@@ -153,7 +166,7 @@ export function LiveTradePanel({ m }: { m: MarketView }) {
         <h3>Make a prediction</h3>
         <span className="chip chip--quiet">live</span>
       </div>
-      {!open && <p className="verdict verdict--miss">Trading is closed. {m.status === "cracked" ? "YES won." : "NO won."} Redeem your winning shares below.</p>}
+      {!open && <p className="verdict verdict--miss">Trading is closed. {m.status === "broken" ? "YES won." : "NO won."} Redeem your winning shares below.</p>}
       <div className="seg" role="tablist" aria-label="Trade side">
         {sides.map((s) => (
           <button key={s.side} role="tab" aria-selected={side === s.side} className={`seg__btn ${s.side.endsWith("Yes") ? "is-yes" : "is-no"} ${side === s.side ? "is-on" : ""}`} onClick={() => setSide(s.side)}>
@@ -196,7 +209,7 @@ export function SharesPanel({ m }: { m: MarketView }) {
   const [amount, setAmount] = useState("10");
   const amt = parse(amount);
   const open = m.status === "open" && m.deadline > Date.now() / 1000;
-  const winner: Token | null = m.status === "cracked" ? "YES" : m.status === "held" ? "NO" : null;
+  const winner: Token | null = m.status === "broken" ? "YES" : m.status === "held" ? "NO" : null;
   const market = m.address as Address;
   // What each action can use right now. Unknown balances (still loading) don't block.
   const pairs = b ? (b.YES < b.NO ? b.YES : b.NO) : undefined;

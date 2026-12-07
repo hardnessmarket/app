@@ -2,3 +2,4 @@ node_modules/
 dist/
 public/markets.json
 .env.local
+tsconfig.tsbuildinfo

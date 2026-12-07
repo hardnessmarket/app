@@ -170,7 +170,7 @@ async function main() {
   const g2 = await deployMarket({ label: "BLS12-381 G2 (5y)", curve: 5, deadline: now + 5 * year, price: 0.08 }, registry);
   const bn = await deployMarket({ label: "BN254 (3y)", curve: 3, deadline: now + 3 * year, price: 0.05 }, registry);
   const ed = await deployMarket({ label: "edwards25519 (10 min)", curve: 4, deadline: now + 600, price: 0.14 }, registry);
-  // Test fixture from the contracts' test suite: accepts scalar 1, so the CRACKS flow can be exercised.
+  // Test fixture from the contracts' test suite: accepts scalar 1, so the YES flow can be exercised.
   const known = await deployMarket({ label: "KnownKey fixture (bls G1)", curve: 2, deadline: now + 2 * year, price: 0.3, known: true }, registry);
 
   const markets = [k1, k1Late, p256, g2, bn, ed, known];

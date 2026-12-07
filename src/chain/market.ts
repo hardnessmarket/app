@@ -12,8 +12,9 @@ import { deriveChallenge, pointFromWords, type ChallengePoint, type CurveId } fr
 import { MARKETS, anchorOf, type Market } from "../markets";
 import { hardnessMarketAbi, poolManagerAbi, publicBreakRegistryAbi } from "./abi";
 import { loadActivity, ticksForYes, type Position, type PricePoint } from "./pool";
+import { loadActivityFromSubgraph } from "./subgraph";
 
-export type Status = "open" | "cracked" | "held";
+export type Status = "open" | "broken" | "held";
 
 /** One market as the UI sees it, whether it comes from the chain or from demo data. */
 export interface MarketView {
@@ -56,7 +57,7 @@ function demoPositions(m: Market): Position[] {
 export function demoView(m: Market): MarketView {
   const a = anchorOf(m);
   let challenge: ChallengePoint | null = null;
-  try { challenge = deriveChallenge(a.address, m.curve, a.blockhash); } catch { /* BN254 */ }
+  try { challenge = deriveChallenge(a.address, m.curve, a.blockhash); } catch { /* malformed demo data */ }
   return {
     key: m.id,
     live: false,
@@ -96,7 +97,7 @@ async function readPrice(client: PublicClient, manager: Address, poolId: Hex, us
   return usdcIs0 ? 1 / token1PerToken0 : token1PerToken0;
 }
 
-export async function loadLiveMarket(client: PublicClient, address: Address, fromBlock = 0n): Promise<MarketView> {
+export async function loadLiveMarket(client: PublicClient, address: Address, fromBlock = 0n, subgraphUrl?: string): Promise<MarketView> {
   const c = { address, abi: hardnessMarketAbi } as const;
   const [curve, deadline, anchor, seed, point, yes, no, usdc, manager, registry, solvedAt, yesWins, resolved, poolKey] =
     await client.multicall({
@@ -124,8 +125,15 @@ export async function loadLiveMarket(client: PublicClient, address: Address, fro
   const [publicBreakAt, price, activity] = await Promise.all([
     client.readContract({ address: registry, abi: publicBreakRegistryAbi, functionName: "firstBreakAt", args: [curveId] }),
     readPrice(client, manager, poolId, usdcIs0),
-    // Logs are a nice-to-have: if the node won't serve them, the market still loads.
-    loadActivity(client, address, manager, poolId, usdcIs0, fromBlock).catch(() => undefined),
+    // The subgraph first, if there is one; the chain's own logs if it's missing, stale or wrong.
+    // Either way this is a nice-to-have: if neither answers, the market still loads.
+    (subgraphUrl
+      ? loadActivityFromSubgraph(client, subgraphUrl, address, manager, poolId, usdcIs0).catch((e) => {
+          console.warn(`Subgraph skipped for ${address}: ${(e as Error).message}`);
+          return loadActivity(client, address, manager, poolId, usdcIs0, fromBlock);
+        })
+      : loadActivity(client, address, manager, poolId, usdcIs0, fromBlock)
+    ).catch(() => undefined),
   ]);
   return {
     key: address.toLowerCase(),
@@ -142,7 +150,7 @@ export async function loadLiveMarket(client: PublicClient, address: Address, fro
     history: activity?.history,
     historyProgress: activity?.progress,
     trades: activity?.trades,
-    status: yesWins ? "cracked" : resolved ? "held" : "open",
+    status: yesWins ? "broken" : resolved ? "held" : "open",
     solvedAt: Number(solvedAt),
     publicBreakAt: Number(publicBreakAt),
     challenge: pointFromWords(curveId, point),

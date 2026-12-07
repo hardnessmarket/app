@@ -1,0 +1,29 @@
+[
+  {
+    "name": "PublicBreakRecorded",
+    "type": "event",
+    "inputs": [
+      {
+        "type": "uint8",
+        "name": "curve",
+        "indexed": true
+      },
+      {
+        "type": "uint256",
+        "name": "timestamp"
+      },
+      {
+        "type": "bytes",
+        "name": "message"
+      },
+      {
+        "type": "bytes",
+        "name": "dst"
+      },
+      {
+        "type": "uint256",
+        "name": "scalar"
+      }
+    ]
+  }
+]

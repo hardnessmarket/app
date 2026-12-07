@@ -1,12 +1,12 @@
 // Lockjaw, the mascot: a padlock who is very confident in elliptic curves.
-export type Mood = "smug" | "nervous" | "cracked" | "wow";
+export type Mood = "smug" | "nervous" | "broken" | "wow";
 
 export function Lockjaw({ mood = "smug", size = 160, body = "var(--c-lemon)" }: { mood?: Mood; size?: number; body?: string }) {
-  const cracked = mood === "cracked";
+  const broken = mood === "broken";
   return (
     <svg className={`lockjaw lockjaw--${mood}`} width={size} height={size * 1.15} viewBox="0 0 200 230" role="img" aria-label={`Lockjaw the padlock, feeling ${mood}`}>
       {/* shackle */}
-      <g className="lockjaw__shackle" style={{ transform: cracked ? "translate(18px,-26px) rotate(14deg)" : undefined }}>
+      <g className="lockjaw__shackle" style={{ transform: broken ? "translate(18px,-26px) rotate(14deg)" : undefined }}>
         <path d="M55 110 V70 a45 45 0 0 1 90 0 V110" fill="none" stroke="var(--ink)" strokeWidth="26" strokeLinecap="round" />
         <path d="M55 110 V70 a45 45 0 0 1 90 0 V110" fill="none" stroke="var(--c-steel)" strokeWidth="14" strokeLinecap="round" />
       </g>
@@ -39,7 +39,7 @@ export function Lockjaw({ mood = "smug", size = 160, body = "var(--c-lemon)" }: 
           <circle cx="128" cy="146" r="5" fill="var(--ink)" />
         </g>
       )}
-      {cracked && (
+      {broken && (
         <g stroke="var(--ink)" strokeWidth="6" strokeLinecap="round">
           <path d="M64 136 l18 18 M82 136 l-18 18" />
           <path d="M118 136 l18 18 M136 136 l-18 18" />
@@ -49,11 +49,11 @@ export function Lockjaw({ mood = "smug", size = 160, body = "var(--c-lemon)" }: 
       {mood === "smug" && <path d="M84 176 q16 12 34 -2" stroke="var(--ink)" strokeWidth="7" fill="none" strokeLinecap="round" />}
       {mood === "nervous" && <path d="M82 182 l8 -6 l8 6 l8 -6 l8 6 l8 -6" stroke="var(--ink)" strokeWidth="5" fill="none" strokeLinejoin="round" strokeLinecap="round" />}
       {mood === "wow" && <ellipse cx="100" cy="182" rx="10" ry="13" fill="var(--ink)" />}
-      {cracked && <path d="M82 186 q18 -14 36 0" stroke="var(--ink)" strokeWidth="7" fill="none" strokeLinecap="round" />}
+      {broken && <path d="M82 186 q18 -14 36 0" stroke="var(--ink)" strokeWidth="7" fill="none" strokeLinecap="round" />}
       {/* keyhole */}
       <circle cx="100" cy="122" r="6" fill="var(--ink)" />
-      {/* crack */}
-      {cracked && <path className="lockjaw__crack" d="M100 96 l-10 26 l16 14 l-12 22 l14 18 l-8 38" stroke="var(--ink)" strokeWidth="5" fill="none" strokeLinejoin="round" />}
+      {/* break */}
+      {broken && <path className="lockjaw__break" d="M100 96 l-10 26 l16 14 l-12 22 l14 18 l-8 38" stroke="var(--ink)" strokeWidth="5" fill="none" strokeLinejoin="round" />}
     </svg>
   );
 }

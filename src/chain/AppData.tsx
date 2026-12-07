@@ -37,6 +37,8 @@ export const useApp = () => useContext(Ctx)!;
 export const useMarket = (key: string) => useApp().markets.find((m) => m.key === key.toLowerCase() || m.key === key);
 
 // Local test accounts (dev builds only): a trader, and the account that seeded each market's liquidity.
+const DISCONNECTED = "hardnessmarket:wallet-disconnected";
+
 const DEV_KEYS = import.meta.env.DEV
   ? { trader: import.meta.env.VITE_DEV_PRIVATE_KEY as `0x${string}` | undefined, lp: import.meta.env.VITE_DEV_LP_KEY as `0x${string}` | undefined }
   : { trader: undefined, lp: undefined };
@@ -68,7 +70,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!deployment || !publicClient) return;
-    const results = await Promise.allSettled(deployment.markets.map((a) => loadLiveMarket(publicClient, a, BigInt(deployment.fromBlock ?? 0))));
+    const results = await Promise.allSettled(deployment.markets.map((a) => loadLiveMarket(publicClient, a, BigInt(deployment.fromBlock ?? 0), deployment.subgraphUrl)));
     const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     const failed = results.filter((r) => r.status === "rejected").length;
     setError(failed ? `${failed} of ${results.length} markets couldn't be read from the chain.` : undefined);
@@ -83,12 +85,38 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [publicClient, refresh]);
 
+  // Reconnect a wallet the site was already allowed to use, without a prompt, unless the
+  // visitor pressed Disconnect last time.
+  useEffect(() => {
+    const eth = window.ethereum;
+    if (!eth || !chain || localStorage.getItem(DISCONNECTED) === "1") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [address] = (await eth.request({ method: "eth_accounts" })) as Address[];
+        if (!address || cancelled) return;
+        const chainId = Number(await eth.request({ method: "eth_chainId" }));
+        const client = createWalletClient({ account: address, chain, transport: custom(eth) });
+        if (!cancelled) setWallet((w) => w ?? { address, chainId, client, kind: "injected" });
+      } catch {
+        /* the visitor can connect by hand */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [chain]);
+
+  const disconnect = useCallback(() => {
+    localStorage.setItem(DISCONNECTED, "1");
+    setWallet(undefined);
+  }, []);
+
   const connect = useCallback(async () => {
     setWalletError(undefined);
     const eth = window.ethereum;
     if (!eth) { setWalletError("No browser wallet found. Install one (like MetaMask or Rabby) and reload."); return; }
     try {
       const [address] = (await eth.request({ method: "eth_requestAccounts" })) as Address[];
+      localStorage.removeItem(DISCONNECTED);
       const chainId = Number(await eth.request({ method: "eth_chainId" }));
       const client = createWalletClient({ account: address, chain, transport: custom(eth) });
       setWallet({ address, chainId, client, kind: "injected" });
@@ -138,7 +166,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const value: AppData = {
     mode, error, deployment, chain, publicClient, markets, refresh,
-    wallet, walletError, connect, connectDev, devRoles: (Object.keys(DEV_KEYS) as DevRole[]).filter((r) => DEV_KEYS[r]), disconnect: () => setWallet(undefined), switchChain,
+    wallet, walletError, connect, connectDev, devRoles: (Object.keys(DEV_KEYS) as DevRole[]).filter((r) => DEV_KEYS[r]), disconnect, switchChain,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -14,7 +14,7 @@ const amount = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits:
 
 /** What each share is worth now: the market price while open, 1 or 0 once resolved. */
 function shareValues(m: MarketView) {
-  if (m.status === "cracked") return { yes: 1, no: 0 };
+  if (m.status === "broken") return { yes: 1, no: 0 };
   if (m.status === "held") return { yes: 0, no: 1 };
   const p = m.price ?? 0;
   return { yes: p, no: 1 - p };
@@ -105,7 +105,7 @@ export function WalletMenu({ wallet }: { wallet: Wallet }) {
                         <a className="wmenu__market" href={`#/market/${h.m.key}`}>
                           <span className="wmenu__name">
                             {c.emoji} {c.short} · {shortDate(h.m.deadline)}
-                            {done ? <span className={`wmenu__tag wmenu__tag--${h.m.status}`}>{h.m.status === "cracked" ? "YES won" : "NO won"}</span>
+                            {done ? <span className={`wmenu__tag wmenu__tag--${h.m.status}`}>{h.m.status === "broken" ? "YES won" : "NO won"}</span>
                               : <span className="tiny muted"> {h.m.price === null ? "" : pct(h.m.price)}</span>}
                           </span>
                           <b>{usd(h.value)}</b>

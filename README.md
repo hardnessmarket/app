@@ -27,7 +27,9 @@ The app fetches `public/markets.json` at runtime:
 
 - `chainId` must be `1` (mainnet) or `11155111` (Sepolia), matching `src/Chains.sol`.
 - `VITE_RPC_URL` overrides `rpcUrl`.
-- If the file is missing or lists no markets, the app shows demo data.
+- `fromBlock` is the first market's deployment block. Chain scans start there.
+- `subgraphUrl` (optional) is the Hardnessmarket subgraph's query URL; `VITE_SUBGRAPH_URL` overrides it. See [subgraph/README.md](subgraph/README.md).
+- If the file is missing or lists no markets, the app shows demo data, labelled as such.
 
 See `public/markets.example.json`.
 
@@ -70,15 +72,30 @@ cast rpc evm_increaseTime 700 && cast rpc evm_mine
 cast send <KnownKey fixture> "submitProof(uint256)" 1 --private-key <anvil account #2>
 ```
 
+## Launching
+
+1. Deploy the registry and markets, then write the production `public/markets.json` with `chainId`, `rpcUrl`, `registry`, `markets` and `fromBlock`. The file is gitignored, so keep the production copy somewhere safe and put it in place before each build.
+2. Use a dedicated RPC endpoint (Alchemy, Infura, QuickNode or similar) as `rpcUrl`, restricted to your domain. Every visitor polls it every 15 seconds; free public endpoints rate-limit and limit log queries.
+3. Optional but recommended: deploy the subgraph and set `subgraphUrl` (see [subgraph/README.md](subgraph/README.md)). Without it, each new visitor reads trade history from the chain, which takes a few seconds per market and is then cached in their browser.
+4. `npm run build` and upload `dist/` to any static host. The build refuses a `markets.json` that points at a local chain.
+5. Open the site with a wallet on the right network, then check:
+   - every market loads with the right deadline, odds and volume;
+   - a small trade and a split/merge go through;
+   - each market page shows "✅ Your browser rebuilt this point from public data and it matches." under its challenge.
+
+The app uses hash routes (`#/market/…`), so the host needs no rewrite rules.
+
 ## How it works
 
 - **Prices** come from the pool's `slot0`, read with the PoolManager's `extsload`.
 - **Quotes** are exact when the market can already pull your input: the app simulates `swap` with `minOutput = 0`. Otherwise they are spot estimates.
 - **Before sending a trade,** the app re-simulates for a fresh quote and applies your slippage limit to set `minOutput`.
 - **Approvals** cover only the amount you are trading.
-- **Volume and liquidity** come from event logs: the market's `Trade` events, and the PoolManager's `ModifyLiquidity` events for this pool. Set `fromBlock` in `markets.json` to the deployment block, because many public nodes limit how far back a log search can go.
+- **Volume, liquidity and price history** come from event logs: the market's `Trade` events, and the PoolManager's `Initialize`, `Swap` and `ModifyLiquidity` events for this pool.
+  - With a subgraph configured, the app reads them from it (at most every 5 minutes per market), adds newer blocks from the chain, and checks that the latest price matches the pool on-chain. If the subgraph is missing, behind by more than about an hour, reports errors or disagrees with the chain, the app reads the chain instead.
+  - Chain reads go in windows sized to what the node accepts, resume across visits, and are cached in the browser (thinned to every trade for 2 days, hourly to 30 days, daily beyond). The last 64 blocks are re-read each time, so a reorg can't leave a stale trade cached.
 - **Liquidity is permissionless.** Anyone can add a range while trading is open and withdraw at any time. The contract keys each position by the provider's address (the position salt), and the app uses that to show each wallet its own positions. Withdrawals made while trading is open require at least 99% of what the position holds now.
-- **Challenges** are re-derived in the browser with `@noble/curves` (RFC 9380 `hash_to_curve`) and compared with the contract's `challengePoint()`. BN254 needs gnark-crypto.
+- **Challenges** are re-derived in the browser with `@noble/curves` (RFC 9380 `hash_to_curve`) and compared with the contract's `challengePoint()`. `@noble/curves` has no Shallue-van de Woestijne map, so BN254's (`BN254G1_XMD:SHA-256_SVDW_RO_`, as gnark-crypto defines it) is written out in `src/curves.ts` and checked against the contract's test vectors.
 - **Private-key guesses** are checked locally against the on-chain point for every curve. Nothing is sent unless the guess matches.
 
 ## Updating ABIs

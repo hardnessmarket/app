@@ -54,10 +54,10 @@ export const SCAN = {
 };
 
 /** Running totals over a range of blocks. */
-interface Tally { volume: bigint; trades: number; ranges: Map<string, bigint>; history: PricePoint[] }
+export interface Tally { volume: bigint; trades: number; ranges: Map<string, bigint>; history: PricePoint[] }
 interface Settled extends Tally { scanned: bigint; scannedHash?: Hex }
 
-const emptyTally = (): Tally => ({ volume: 0n, trades: 0, ranges: new Map(), history: [] });
+export const emptyTally = (): Tally => ({ volume: 0n, trades: 0, ranges: new Map(), history: [] });
 const cloneTally = (t: Tally): Tally => ({ volume: t.volume, trades: t.trades, ranges: new Map(t.ranges), history: [...t.history] });
 
 const settledState = new Map<string, Settled>();
@@ -189,7 +189,7 @@ async function scanRange(
   }
   for (const m of mods) {
     const { tickLower, tickUpper, liquidityDelta, salt } = m.args as { tickLower: number; tickUpper: number; liquidityDelta: bigint; salt: Hex };
-    const k = `${salt}:${tickLower}:${tickUpper}`;
+    const k = rangeKey(salt, tickLower, tickUpper);
     t.ranges.set(k, (t.ranges.get(k) ?? 0n) + liquidityDelta);
   }
 }
@@ -211,7 +211,7 @@ function limits(client: PublicClient): NodeLimits {
  * below it; accepted rounds double it up to that cap. Calls `onProgress` after each round.
  * Throws only if the node refuses even the smallest window.
  */
-async function scanWindows(
+export async function scanWindows(
   client: PublicClient, t: Tally, args: [Address, Address, Hex, boolean], from: bigint, to: bigint,
   onProgress?: (done: bigint) => void | Promise<void>,
 ) {
@@ -254,7 +254,7 @@ async function scanWindows(
 }
 
 /** Adds `b`'s events (which come after `a`'s) into `a`. */
-function addTally(a: Tally, b: Tally) {
+export function addTally(a: Tally, b: Tally) {
   a.volume += b.volume;
   a.trades += b.trades;
   for (const [k, v] of b.ranges) a.ranges.set(k, (a.ranges.get(k) ?? 0n) + v);
@@ -384,6 +384,13 @@ export async function loadActivity(
 
   const span = safe - (fromBlock - 1n);
   const progress = caughtUp || span <= 0n ? 1 : Math.max(0, Number(settled.scanned - (fromBlock - 1n)) / Number(span));
+  return toActivity(view, progress);
+}
+
+/** The key a liquidity range is tallied under: the position salt (the provider) and its ticks. */
+export const rangeKey = (salt: Hex, lower: number, upper: number) => `${salt.toLowerCase()}:${lower}:${upper}`;
+
+export function toActivity(view: Tally, progress: number): Activity {
   const positions = [...view.ranges].flatMap(([k, liquidity]) => {
     if (liquidity <= 0n) return [];
     const [salt, lower, upper] = k.split(":");

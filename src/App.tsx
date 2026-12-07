@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { WalletMenu } from "./components/WalletMenu";
 import { Home, HowItWorks, Markets } from "./components/Home";
 import { MarketPage } from "./components/MarketPage";
-import { CurvesPage, Verify } from "./components/Verify";
+import { CurvesPage } from "./components/CurvesPage";
 import { Lockjaw } from "./components/Lockjaw";
 import { Footer } from "./components/Footer";
 import { AppDataProvider, useApp } from "./chain/AppData";
@@ -22,8 +22,31 @@ const NAV = [
   ["#/markets", "Markets"],
   ["#/curves", "Curves"],
   ["#/how", "How it works"],
-  ["#/verify", "Verify"],
 ] as const;
+
+/** Keeps one broken page from blanking the whole site. Resets on navigation. */
+class PageBoundary extends Component<{ children: ReactNode }, { failed?: Error }> {
+  state: { failed?: Error } = {};
+  static getDerivedStateFromError(failed: Error) {
+    return { failed };
+  }
+  componentDidCatch(e: Error) {
+    console.error(e);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="section">
+        <div className="card">
+          <h3>Something went wrong showing this page</h3>
+          <p className="small muted">Your funds aren't affected: nothing is sent without your wallet's approval. Try reloading.</p>
+          <p className="tiny muted">{this.state.failed.message}</p>
+          <button className="btn btn--ink" onClick={() => location.reload()}>Reload</button>
+        </div>
+      </section>
+    );
+  }
+}
 
 function Ribbon() {
   const { mode, chain } = useApp();
@@ -58,7 +81,6 @@ function Shell() {
   else if (route === "/markets") page = <Markets />;
   else if (route === "/how") page = <HowItWorks />;
   else if (route === "/curves") page = <CurvesPage />;
-  else if (route === "/verify") page = <Verify />;
   else if (route.startsWith("/market/")) page = <MarketPage key={route} id={decodeURIComponent(route.slice(8))} />;
   else page = <Home />;
 
@@ -77,7 +99,7 @@ function Shell() {
           <WalletButton />
         </nav>
       </header>
-      <main>{page}</main>
+      <main><PageBoundary key={route}>{page}</PageBoundary></main>
       <Footer />
     </>
   );

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Trade",
+    "type": "event",
+    "inputs": [
+      {
+        "type": "address",
+        "name": "trader",
+        "indexed": true
+      },
+      {
+        "type": "uint8",
+        "name": "side"
+      },
+      {
+        "type": "address",
+        "name": "recipient",
+        "indexed": true
+      },
+      {
+        "type": "uint256",
+        "name": "input"
+      },
+      {
+        "type": "uint256",
+        "name": "output"
+      }
+    ]
+  },
+  {
+    "name": "ChallengeSolved",
+    "type": "event",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "timestamp"
+      },
+      {
+        "type": "uint256",
+        "name": "scalar"
+      }
+    ]
+  }
+]

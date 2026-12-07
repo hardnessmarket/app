@@ -64,7 +64,7 @@ export function Sparkline({ data, w = 220, h = 60, stroke = "var(--ink)" }: { da
 }
 
 /** Half-donut gauge showing the market's odds of a break. */
-export function CrackOMeter({ p }: { p: number }) {
+export function BreakOMeter({ p }: { p: number }) {
   const angle = -90 + p * 180;
   return (
     <div className="meter">

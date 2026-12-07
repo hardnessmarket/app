@@ -2,6 +2,7 @@ import { Lockjaw } from "./Lockjaw";
 
 const GITHUB = "https://github.com/hardnessmarket";
 const X_PROFILE = "https://x.com/davidtperk";
+const X_HARDNESSMARKET = "https://x.com/hardnessmarket";
 
 function GitHubIcon() {
   return (
@@ -36,10 +37,13 @@ export function Footer() {
           <Lockjaw mood="smug" size={44} />
           <div>
             <b>hardness<em>market</em></b>
-            <p className="small muted">A prediction market on whether elliptic-curve cryptography breaks, settled by cryptographic proofs, not by trust.</p>
+            <p className="small muted">The only trustless prediction market on whether widely used cryptography will be broken by a date. Markets settle automatically with proofs instead of trust.</p>
           </div>
         </div>
         <div className="footer__links">
+          <a className="footer__link" href={X_HARDNESSMARKET} target="_blank" rel="noreferrer">
+            <XIcon /> <span>Follow <b>@hardnessmarket</b></span>
+          </a>
           <a className="footer__link" href={X_PROFILE} target="_blank" rel="noreferrer">
             <XIcon /> <span>Developed by <b>@davidtperk</b></span>
           </a>

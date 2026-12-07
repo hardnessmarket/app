@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Space+Mono:wght@700&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1500px; height: 500px; overflow: hidden; }
+  body {
+    background-color: #1d1733;
+    background-image: radial-gradient(rgba(183,174,211,0.22) 1.6px, transparent 1.6px);
+    background-size: 24px 24px;
+    font-family: "Bricolage Grotesque", sans-serif; color: #fff4e0;
+  }
+  .pt { font-family: "Space Mono", monospace; font-weight: 700; font-size: 19px; fill: #fff4e0; paint-order: stroke; stroke: #1d1733; stroke-width: 6px; }
+</style></head><body>
+<style>
+  h1 { position: absolute; left: 50%; transform: translateX(-50%); top: 200px; height: 100px; display: flex; align-items: center; gap: 22px;
+       font-weight: 800; font-size: 80px; line-height: 1; letter-spacing: -0.03em; margin: 0; white-space: nowrap; }
+  h1 em { font-style: normal; color: #ff5a4e; }
+  /* A wheel is as wide as its chosen item; the others are centred on it, above and below. */
+  .wheel { position: relative; display: inline-flex; align-items: center; }
+  .wheel__item { position: absolute; left: 50%; top: 50%; white-space: nowrap; }
+  .wheel__item .chip { box-shadow: none; }
+  .chip { display: inline-block; font-family: "Space Mono", monospace; font-weight: 700; font-size: 50px; letter-spacing: -0.02em; color: #1b1530;
+          padding: 6px 30px 8px; border: 4px solid #1b1530; border-radius: 999px; box-shadow: 6px 6px 0 #0c0918; }
+</style>
+<h1>
+  <span>Does</span>
+  <span class="wheel"><span class="wheel__item" style="opacity: 0.5; transform: translate(-50%, calc(-50% + -184px)) scale(0.64)"><span class="chip" style="background:#b28dff">BLS12-381</span></span><span class="wheel__item" style="opacity: 0.75; transform: translate(-50%, calc(-50% + -92px)) scale(0.8)"><span class="chip" style="background:#6cc4ff">P-256</span></span><span class="wheel__on"><span class="chip" style="background:#ff9f43">secp256k1</span></span><span class="wheel__item" style="opacity: 0.75; transform: translate(-50%, calc(-50% + 92px)) scale(0.8)"><span class="chip" style="background:#3ddc97">BN254</span></span><span class="wheel__item" style="opacity: 0.5; transform: translate(-50%, calc(-50% + 184px)) scale(0.64)"><span class="chip" style="background:#ff8fc7">edwards25519</span></span></span>
+  <span><em>break</em> by</span>
+  <span><span class="wheel"><span class="wheel__item" style="opacity: 0.5; transform: translate(-50%, calc(-50% + -184px)) scale(0.64)">Q3 2026</span><span class="wheel__item" style="opacity: 0.75; transform: translate(-50%, calc(-50% + -92px)) scale(0.8)">Q4 2026</span><span class="wheel__on">Q1 2027</span><span class="wheel__item" style="opacity: 0.75; transform: translate(-50%, calc(-50% + 92px)) scale(0.8)">Q2 2027</span><span class="wheel__item" style="opacity: 0.5; transform: translate(-50%, calc(-50% + 184px)) scale(0.64)">Q3 2027</span></span><span style="margin-left: 4px">?</span></span>
+</h1>
+</body></html>

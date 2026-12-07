@@ -12,6 +12,7 @@ export interface Deployment {
   registry: Address;
   markets: Address[];
   fromBlock?: number; // first block of the deployment; event scans start here
+  subgraphUrl?: string; // GraphQL endpoint of the Hardnessmarket subgraph; the chain is the fallback
 }
 
 const CHAINS: Record<number, Chain> = { 1: mainnet, 11155111: sepolia };
@@ -39,8 +40,15 @@ export async function loadDeployment(): Promise<Deployment | null> {
   if (typeof d.chainId !== "number" || !isAddress(d.registry) || !Array.isArray(d.markets)) {
     throw new Error("markets.json needs chainId, registry and a markets array of addresses");
   }
+  // A deployment for a local test chain only works when the page is served locally too.
+  const local = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:|\/|$)/i;
+  const servedLocally = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (!servedLocally && local.test(import.meta.env.VITE_RPC_URL || d.rpcUrl || "")) {
+    throw new Error("This site's markets.json points at a local test chain. Deploy the production markets.json.");
+  }
   const markets = d.markets.filter(isAddress);
   if (markets.length === 0) return null;
   const fromBlock = typeof d.fromBlock === "number" && d.fromBlock >= 0 ? d.fromBlock : undefined;
-  return { chainId: d.chainId, rpcUrl: d.rpcUrl, registry: d.registry, markets, fromBlock };
+  const subgraphUrl = import.meta.env.VITE_SUBGRAPH_URL || (typeof d.subgraphUrl === "string" && /^https?:\/\//.test(d.subgraphUrl) ? d.subgraphUrl : undefined);
+  return { chainId: d.chainId, rpcUrl: d.rpcUrl, registry: d.registry, markets, fromBlock, subgraphUrl };
 }
