@@ -1,5 +1,5 @@
-// The logo: worried Lockjaw in front of the elliptic curve y² = x³ − x + 1, drawn exactly as the
-// @hardnessmarket X profile picture (brand/x/make.mjs) and shown in the same circle.
+// The logo: worried Lockjaw in front of the elliptic curve y² = x³ − x + 1, framed as in the
+// @hardnessmarket X profile picture (brand/x/make.mjs), without its dark background.
 import { useId, type CSSProperties } from "react";
 import { Lockjaw } from "./Lockjaw";
 
@@ -31,26 +31,25 @@ const S = { x: R.x, y: -R.y };
 // Fixed light-theme colours, so the mark looks the same as the X picture in dark mode too.
 const COLOURS = { "--ink": "#1b1530", "--paper": "#fff7e8", "--c-lemon": "#ffd23f", "--c-steel": "#c9c4d8", "--c-bubblegum": "#ff8fc7", "--c-sky": "#6cc4ff" } as CSSProperties;
 
-export function BrandMark({ size = 40 }: { size?: number }) {
+/**
+ * `size` is Lockjaw's width, as with <Lockjaw>. The layout box is just Lockjaw; the curve is drawn
+ * around him at the X picture's proportions and overflows that box, so the logo takes no extra room.
+ */
+export function BrandMark({ size = 34 }: { size?: number }) {
   const id = "bm" + useId().replace(/[^a-zA-Z0-9]/g, ""); // safe inside url(#…)
   return (
-    <svg className="brandmark" style={COLOURS} width={size} height={size} viewBox="0 0 400 400" role="img" aria-label="Lockjaw the padlock in front of an elliptic curve">
+    <svg className="brandmark" style={COLOURS} width={size} height={size * 1.15} viewBox="105 83 190 218.5" overflow="visible" role="img" aria-label="Lockjaw the padlock in front of an elliptic curve">
       <defs>
-        <clipPath id={`${id}-clip`}><circle cx="200" cy="200" r="200" /></clipPath>
-        <pattern id={`${id}-dots`} width="24" height="24" patternUnits="userSpaceOnUse">
-          <circle cx="12" cy="12" r="1.6" fill="rgba(183,174,211,0.22)" />
-        </pattern>
+        <clipPath id={`${id}-clip`}><rect width="400" height="400" /></clipPath>
       </defs>
       <g clipPath={`url(#${id}-clip)`}>
-        <rect width="400" height="400" fill="#1d1733" />
-        <rect width="400" height="400" fill={`url(#${id}-dots)`} />
         <path d={CURVE} fill="none" stroke="#b28dff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="22 14" />
         {[P, Q].map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="10" fill="#ffd23f" stroke="#1b1530" strokeWidth="4" />)}
-        <circle cx={sx(R.x)} cy={sy(R.y)} r="10" fill="#1d1733" stroke="#fff4e0" strokeWidth="4" strokeDasharray="4 3" />
+        <circle cx={sx(R.x)} cy={sy(R.y)} r="10" fill="none" stroke="#b28dff" strokeWidth="4" strokeDasharray="4 3" />
         <circle cx={sx(S.x)} cy={sy(S.y)} r="10" fill="#ff5a4e" stroke="#1b1530" strokeWidth="4" />
-        <g transform="translate(105 83) scale(0.95)">
-          <Lockjaw mood="wow" size={200} />
-        </g>
+      </g>
+      <g transform="translate(105 83) scale(0.95)">
+        <Lockjaw mood="wow" size={200} />
       </g>
     </svg>
   );

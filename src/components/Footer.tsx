@@ -34,7 +34,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer__top">
         <div className="footer__brand">
-          <BrandMark size={56} />
+          <BrandMark size={44} />
           <div>
             <b>hardness<em>market</em></b>
             <p className="small muted">The only trustless prediction market on whether widely used cryptography will be broken before a deadline. Markets settle automatically with proofs instead of trust.</p>

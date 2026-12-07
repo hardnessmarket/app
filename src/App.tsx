@@ -89,7 +89,7 @@ function Shell() {
       <Ribbon />
       <header className="topbar">
         <a className="logo" href="#/">
-          <BrandMark size={40} />
+          <BrandMark size={34} />
           <span>hardness<em>market</em></span>
         </a>
         <nav>
