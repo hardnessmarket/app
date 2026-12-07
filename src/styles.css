@@ -552,6 +552,7 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 /* Challenge card: the two ways a market can resolve YES */
 .break__challenge { margin-bottom: 14px; }
 .break__label { font-weight: 700; font-size: 0.9rem; margin: 0 0 6px; }
+.break__hint { margin: -4px 0 8px; }
 .break__challenge .origin { margin-top: 4px; }
 .break__challenge .origin .facts div { grid-template-columns: 1fr; gap: 4px; }
 

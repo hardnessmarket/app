@@ -280,7 +280,15 @@ function MarketChallenge({ m }: { m: MarketView }) {
       <p className="small muted">
         Made by hashing public Ethereum data, so nobody, not even the market's creator, knows its private key.
       </p>
-      {rows.length > 0 && <p className="break__label">Challenge point</p>}
+      {rows.length > 0 && (
+        <>
+          <p className="break__label">Challenge point</p>
+          <p className="facts__hint break__hint">
+            A public key on {c.name}: a point (x, y) on the curve. Its private key is the secret number <i>k</i> where <i>k</i> × <i>G</i> lands
+            exactly here, with <i>G</i> the curve's standard starting point.
+          </p>
+        </>
+      )}
       {rows.map(([label, v]) => (
         <div className="hexrow" key={label}>
           <span className="hexrow__label">{label}</span>
