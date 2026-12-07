@@ -188,7 +188,7 @@ function BreakBox({ m }: { m: MarketView }) {
         <div>
           <h3>Think you can break it?</h3>
           <p className="muted small">
-            Prove a challenge's private key before the deadline and this market resolves YES. Guesses are checked in your browser and never sent.
+            Prove the private key of either challenge below before the deadline, and this market resolves YES.
           </p>
         </div>
       </div>
