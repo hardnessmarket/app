@@ -116,10 +116,11 @@ const banner = page(1500, 500, LIGHT, `
 const bannerOracle = page(1500, 500, LIGHT, `
   .head { position: absolute; left: 96px; top: 118px; }
   .head h1 { margin: 18px 0 0; font-size: 52px; line-height: 1.08; white-space: nowrap; }
-  .uses { position: absolute; left: 800px; right: 96px; top: 100px; display: grid; grid-template-columns: 1fr 1fr; }
+  .uses { position: absolute; left: 800px; right: 96px; top: 118px; display: grid; grid-template-columns: 1fr 1fr; }
   .uses > div { padding: 20px 24px 22px 0; display: flex; flex-direction: column; gap: 6px; font-size: 20px; line-height: 1.35;
                 color: ${LIGHT.fg2}; border-top: 1px solid ${LIGHT.rule2}; }
-  .uses > div:nth-child(even) { padding-left: 24px; border-left: 1px solid ${LIGHT.rule}; }
+  .uses > div:nth-child(odd):not(.uses__label) { padding-left: 24px; border-left: 1px solid ${LIGHT.rule}; }
+  .uses > .uses__label { grid-column: 1 / -1; border-top: 0; padding: 0 0 12px; font-size: 13px; color: ${LIGHT.fg3}; }
   .uses b { color: ${LIGHT.fg}; font-weight: 600; font-size: 27px; letter-spacing: -0.01em; }
   .uses .n { font-family: "Plex Mono", monospace; font-size: 14px; color: ${LIGHT.accent}; }`, `
   <div class="head">
@@ -127,6 +128,7 @@ const bannerOracle = page(1500, 500, LIGHT, `
     <h1 class="serif">Markets settle by verifying<br>proofs, <em>not by trusting<br>an oracle.</em></h1>
   </div>
   <div class="uses">
+    <div class="uses__label eyebrow">How projects use a market</div>
     <div><span class="n">01</span><b>Bounty</b><span>YES liquidity is the reward.</span></div>
     <div><span class="n">02</span><b>Hedge</b><span>YES pays out on a break.</span></div>
     <div><span class="n">03</span><b>Kill switch</b><span>Contracts halt on a break.</span></div>
