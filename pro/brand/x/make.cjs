@@ -111,11 +111,11 @@ const banner = page(1500, 500, LIGHT, `
     <figcaption class="eyebrow" style="font-size:12px"><span>FIG. 1 · y² = x³ − x + 1</span><span>Point addition</span></figcaption>
   </figure>`);
 
-// ---- Alternate header: the settlement line. Same safe area as the main header. ----
+// ---- Alternate header: the settlement line and the four uses. Same safe area as the main header. ----
 const bannerOracle = page(1500, 500, LIGHT, `
   .head { position: absolute; left: 96px; top: 96px; }
   .head h1 { margin: 18px 0 0; font-size: 60px; line-height: 1.06; white-space: nowrap; }
-  .steps { position: absolute; left: 430px; right: 96px; top: 352px; display: grid; grid-template-columns: repeat(3, 1fr);
+  .steps { position: absolute; left: 430px; right: 96px; top: 352px; display: grid; grid-template-columns: repeat(4, 1fr);
            border-top: 1px solid ${LIGHT.rule2}; }
   .steps > div { padding: 14px 20px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.35; color: ${LIGHT.fg2}; }
   .steps > div + div { padding-left: 20px; border-left: 1px solid ${LIGHT.rule}; }
@@ -128,9 +128,10 @@ const bannerOracle = page(1500, 500, LIGHT, `
   </div>
   <div class="fig">${curveFigure(LIGHT, { W: 330, H: 200, X0: -2, X1: 2.7, Y: 3 })}</div>
   <div class="steps">
-    <div><span class="n">01</span><b>Challenge from public entropy</b><span>A point nobody chose.</span></div>
-    <div><span class="n">02</span><b>Proof verified onchain</b><span>The contract checks k·G = P.</span></div>
-    <div><span class="n">03</span><b>Settles in the proof's block</b><span>YES at once. Otherwise NO at the deadline.</span></div>
+    <div><span class="n">01</span><b>Bounty</b><span>YES liquidity rewards a break.</span></div>
+    <div><span class="n">02</span><b>Hedge</b><span>YES pays 1 USDC on a break.</span></div>
+    <div><span class="n">03</span><b>Kill switch</b><span>Contracts halt on a break.</span></div>
+    <div><span class="n">04</span><b>Migration signal</b><span>Prices show when to move.</span></div>
   </div>`);
 
 // ---- Post card 1: the settlement rule ----
