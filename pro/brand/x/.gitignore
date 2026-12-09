@@ -1,0 +1,2 @@
+# Rendered sources reference local font paths; regenerate with make.cjs.
+*.html
