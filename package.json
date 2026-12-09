@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "build:site": "cp deploy/markets.json public/markets.json && npm run build"
+    "build:site": "cp deploy/markets.json pro/public/markets.json && npm --prefix pro ci && npm --prefix pro run build && rm -rf dist && cp -R pro/dist dist",
+    "build:site:classic": "cp deploy/markets.json public/markets.json && npm run build"
   },
   "dependencies": {
     "@noble/curves": "1.9.7",
