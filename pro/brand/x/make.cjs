@@ -111,27 +111,26 @@ const banner = page(1500, 500, LIGHT, `
     <figcaption class="eyebrow" style="font-size:12px"><span>FIG. 1 · y² = x³ − x + 1</span><span>Point addition</span></figcaption>
   </figure>`);
 
-// ---- Alternate header: the settlement line and the four uses. Same safe area as the main header. ----
+// ---- Alternate header: the settlement line and the four uses, in a 2×2 grid on the right.
+// Everything stays out of the bottom-left, where X places the profile picture. ----
 const bannerOracle = page(1500, 500, LIGHT, `
-  .head { position: absolute; left: 96px; top: 96px; }
-  .head h1 { margin: 18px 0 0; font-size: 60px; line-height: 1.06; white-space: nowrap; }
-  .steps { position: absolute; left: 430px; right: 96px; top: 352px; display: grid; grid-template-columns: repeat(4, 1fr);
-           border-top: 1px solid ${LIGHT.rule2}; }
-  .steps > div { padding: 14px 20px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.35; color: ${LIGHT.fg2}; }
-  .steps > div + div { padding-left: 20px; border-left: 1px solid ${LIGHT.rule}; }
-  .steps b { color: ${LIGHT.fg}; font-weight: 600; }
-  .steps .n { font-family: "Plex Mono", monospace; font-size: 12px; color: ${LIGHT.accent}; }
-  .fig { position: absolute; right: 96px; top: 70px; width: 330px; }`, `
+  .head { position: absolute; left: 96px; top: 118px; }
+  .head h1 { margin: 18px 0 0; font-size: 52px; line-height: 1.08; white-space: nowrap; }
+  .uses { position: absolute; left: 800px; right: 96px; top: 100px; display: grid; grid-template-columns: 1fr 1fr; }
+  .uses > div { padding: 20px 24px 22px 0; display: flex; flex-direction: column; gap: 6px; font-size: 20px; line-height: 1.35;
+                color: ${LIGHT.fg2}; border-top: 1px solid ${LIGHT.rule2}; }
+  .uses > div:nth-child(even) { padding-left: 24px; border-left: 1px solid ${LIGHT.rule}; }
+  .uses b { color: ${LIGHT.fg}; font-weight: 600; font-size: 27px; letter-spacing: -0.01em; }
+  .uses .n { font-family: "Plex Mono", monospace; font-size: 14px; color: ${LIGHT.accent}; }`, `
   <div class="head">
     <div class="eyebrow">Settlement</div>
-    <h1 class="serif">Markets settle by verifying proofs,<br><em>not by trusting an oracle.</em></h1>
+    <h1 class="serif">Markets settle by verifying<br>proofs, <em>not by trusting<br>an oracle.</em></h1>
   </div>
-  <div class="fig">${curveFigure(LIGHT, { W: 330, H: 200, X0: -2, X1: 2.7, Y: 3 })}</div>
-  <div class="steps">
-    <div><span class="n">01</span><b>Bounty</b><span>YES liquidity rewards a break.</span></div>
-    <div><span class="n">02</span><b>Hedge</b><span>YES pays 1 USDC on a break.</span></div>
+  <div class="uses">
+    <div><span class="n">01</span><b>Bounty</b><span>YES liquidity is the reward.</span></div>
+    <div><span class="n">02</span><b>Hedge</b><span>YES pays out on a break.</span></div>
     <div><span class="n">03</span><b>Kill switch</b><span>Contracts halt on a break.</span></div>
-    <div><span class="n">04</span><b>Migration signal</b><span>Prices show when to move.</span></div>
+    <div><span class="n">04</span><b>Migration signal</b><span>Prices say when to move.</span></div>
   </div>`);
 
 // ---- Post card 1: the settlement rule ----
