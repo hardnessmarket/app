@@ -6,6 +6,7 @@ Profile picture, header and post images for @hardnessmarket, in the pro site's s
 | --- | --- | --- |
 | `avatar.png` | 800×800 | Profile picture (dark) |
 | `avatar-light.png` | 800×800 | Profile picture (light alternative) |
+| `banner-oracle.png` | 3000×1000 | Alternate header: "Markets settle by verifying proofs, not by trusting an oracle." |
 | `banner.png` | 3000×1000 | Header (1500×500 at 2x). Text stays clear of the profile picture in the bottom left. |
 | `card-settle.png` | 2400×1350 | Post image: how settlement works |
 | `card-uses.png` | 2400×1350 | Post image: the four uses |

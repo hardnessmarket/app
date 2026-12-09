@@ -111,6 +111,28 @@ const banner = page(1500, 500, LIGHT, `
     <figcaption class="eyebrow" style="font-size:12px"><span>FIG. 1 · y² = x³ − x + 1</span><span>Point addition</span></figcaption>
   </figure>`);
 
+// ---- Alternate header: the settlement line. Same safe area as the main header. ----
+const bannerOracle = page(1500, 500, LIGHT, `
+  .head { position: absolute; left: 96px; top: 96px; }
+  .head h1 { margin: 18px 0 0; font-size: 60px; line-height: 1.06; white-space: nowrap; }
+  .steps { position: absolute; left: 430px; right: 96px; top: 352px; display: grid; grid-template-columns: repeat(3, 1fr);
+           border-top: 1px solid ${LIGHT.rule2}; }
+  .steps > div { padding: 14px 20px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.35; color: ${LIGHT.fg2}; }
+  .steps > div + div { padding-left: 20px; border-left: 1px solid ${LIGHT.rule}; }
+  .steps b { color: ${LIGHT.fg}; font-weight: 600; }
+  .steps .n { font-family: "Plex Mono", monospace; font-size: 12px; color: ${LIGHT.accent}; }
+  .fig { position: absolute; right: 96px; top: 70px; width: 330px; }`, `
+  <div class="head">
+    <div class="eyebrow">Settlement</div>
+    <h1 class="serif">Markets settle by verifying proofs,<br><em>not by trusting an oracle.</em></h1>
+  </div>
+  <div class="fig">${curveFigure(LIGHT, { W: 330, H: 200, X0: -2, X1: 2.7, Y: 3 })}</div>
+  <div class="steps">
+    <div><span class="n">01</span><b>Challenge from public entropy</b><span>A point nobody chose.</span></div>
+    <div><span class="n">02</span><b>Proof verified onchain</b><span>The contract checks k·G = P.</span></div>
+    <div><span class="n">03</span><b>Settles in the proof's block</b><span>YES at once. Otherwise NO at the deadline.</span></div>
+  </div>`);
+
 // ---- Post card 1: the settlement rule ----
 const card = (t, body, css = "") => page(1200, 675, t, `
   .top { position: absolute; left: 72px; right: 72px; top: 56px; display: flex; justify-content: space-between; align-items: center;
@@ -174,6 +196,7 @@ const assets = [
   ["avatar", 400, 400, avatar(DARK, DARK.accent)],
   ["avatar-light", 400, 400, avatar(LIGHT, LIGHT.accent)],
   ["banner", 1500, 500, banner],
+  ["banner-oracle", 1500, 500, bannerOracle],
   ["card-settle", 1200, 675, settle],
   ["card-uses", 1200, 675, uses],
   ["og", 1200, 630, og, PUBLIC],
