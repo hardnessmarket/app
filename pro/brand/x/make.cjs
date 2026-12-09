@@ -103,13 +103,37 @@ const banner = page(1500, 500, LIGHT, `
   .fig figcaption { margin-top: 12px; padding-top: 10px; border-top: 1px solid ${LIGHT.rule2}; display: flex; justify-content: space-between; }
 `, `
   <div class="head">
-    <div class="eyebrow">Onchain pricing for cryptographic assumptions</div>
-    <h1 class="serif" style="white-space:nowrap">Every protocol's security rests<br>on assumptions nobody prices.<br><em>Hardnessmarket prices them.</em></h1>
+    <div class="eyebrow">Live on Sepolia testnet</div>
+    <h1 class="serif" style="white-space:nowrap">Onchain prediction markets<br>for cryptographic assumptions,<br><em>settled by proofs.</em></h1>
   </div>
   <figure class="fig" style="margin:0">
     ${curveFigure(LIGHT, { W: 470, H: 280, X0: -2, X1: 2.7, Y: 3 })}
     <figcaption class="eyebrow" style="font-size:12px"><span>FIG. 1 · y² = x³ − x + 1</span><span>Point addition</span></figcaption>
   </figure>`);
+
+// ---- Alternate header: the settlement line and the four uses, in a 2×2 grid on the right.
+// Everything stays out of the bottom-left, where X places the profile picture. ----
+const bannerOracle = page(1500, 500, LIGHT, `
+  .head { position: absolute; left: 96px; top: 118px; }
+  .head h1 { margin: 18px 0 0; font-size: 52px; line-height: 1.08; white-space: nowrap; }
+  .uses { position: absolute; left: 800px; right: 96px; top: 118px; display: grid; grid-template-columns: 1fr 1fr; }
+  .uses > div { padding: 20px 24px 22px 0; display: flex; flex-direction: column; gap: 6px; font-size: 20px; line-height: 1.35;
+                color: ${LIGHT.fg2}; border-top: 1px solid ${LIGHT.rule2}; }
+  .uses > div:nth-child(odd):not(.uses__label) { padding-left: 24px; border-left: 1px solid ${LIGHT.rule}; }
+  .uses > .uses__label { grid-column: 1 / -1; border-top: 0; padding: 0 0 12px; font-size: 13px; color: ${LIGHT.fg3}; }
+  .uses b { color: ${LIGHT.fg}; font-weight: 600; font-size: 27px; letter-spacing: -0.01em; }
+  .uses .n { font-family: "Plex Mono", monospace; font-size: 14px; color: ${LIGHT.accent}; }`, `
+  <div class="head">
+    <div class="eyebrow">Settlement</div>
+    <h1 class="serif">Markets settle by verifying<br>proofs, <em>not by trusting<br>an oracle.</em></h1>
+  </div>
+  <div class="uses">
+    <div class="uses__label eyebrow">How projects use a market</div>
+    <div><span class="n">01</span><b>Bounty</b><span>YES liquidity is the reward.</span></div>
+    <div><span class="n">02</span><b>Hedge</b><span>YES pays out on a break.</span></div>
+    <div><span class="n">03</span><b>Kill switch</b><span>Contracts halt on a break.</span></div>
+    <div><span class="n">04</span><b>Migration signal</b><span>Prices say when to move.</span></div>
+  </div>`);
 
 // ---- Post card 1: the settlement rule ----
 const card = (t, body, css = "") => page(1200, 675, t, `
@@ -141,7 +165,7 @@ const settle = card(LIGHT, `
 const uses = card(DARK, `
   <div style="position:absolute;left:72px;right:72px;top:150px">
     <div class="eyebrow">Uses</div>
-    <h1 class="serif" style="margin:16px 0 0;font-size:64px;line-height:1.06">One market, <em>four jobs.</em></h1>
+    <h1 class="serif" style="margin:16px 0 0;font-size:64px;line-height:1.06">Four ways projects <em>use a market.</em></h1>
   </div>
   <div class="steps">
     <div><span class="n">01</span><b>Bounty</b><span>YES liquidity is the reward for breaking an assumption.</span></div>
@@ -158,8 +182,8 @@ const uses = card(DARK, `
 // ---- Link preview (og:image) for hardness.market: the headline and the figure ----
 const og = card(LIGHT, `
   <div style="position:absolute;left:72px;top:150px;width:600px">
-    <div class="eyebrow">Onchain pricing for cryptographic assumptions</div>
-    <h1 class="serif" style="margin:16px 0 0;font-size:48px;line-height:1.08;white-space:nowrap">Every protocol's security<br>rests on assumptions<br>nobody prices.<br><em>Hardnessmarket prices them.</em></h1>
+    <div class="eyebrow">Live on Sepolia testnet</div>
+    <h1 class="serif" style="margin:16px 0 0;font-size:48px;line-height:1.08;white-space:nowrap">Onchain prediction markets<br>for cryptographic<br>assumptions,<br><em>settled by proofs.</em></h1>
   </div>
   <figure style="position:absolute;right:72px;top:160px;width:400px;margin:0">
     ${curveFigure(LIGHT, { W: 400, H: 250, X0: -2, X1: 2.7, Y: 3 })}
@@ -174,6 +198,7 @@ const assets = [
   ["avatar", 400, 400, avatar(DARK, DARK.accent)],
   ["avatar-light", 400, 400, avatar(LIGHT, LIGHT.accent)],
   ["banner", 1500, 500, banner],
+  ["banner-oracle", 1500, 500, bannerOracle],
   ["card-settle", 1200, 675, settle],
   ["card-uses", 1200, 675, uses],
   ["og", 1200, 630, og, PUBLIC],
