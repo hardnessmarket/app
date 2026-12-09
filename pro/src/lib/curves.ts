@@ -29,7 +29,7 @@ export interface CurveInfo {
   map: string;
 }
 
-export const FAMILY_LABEL: Record<Family, string> = { ordinary: "Ordinary curves", pairing: "Pairing-friendly" };
+export const FAMILY_LABEL: Record<Family, string> = { ordinary: "Ordinary curves", pairing: "Pairing-friendly curves" };
 
 export const CURVES: CurveInfo[] = [
   { id: 0, name: "secp256k1", short: "secp256k1", family: "ordinary", orderBits: 256, security: "≈128", usedBy: "Bitcoin and Ethereum account keys", suite: "secp256k1_XMD:SHA-256_SSWU_RO_", map: "Simplified SWU on a 3-isogenous curve, then the isogeny" },
@@ -50,8 +50,8 @@ const word = (n: bigint) => n.toString(16).padStart(64, "0");
 export function challengeHash(market: string, curve: CurveId, blockhash: string): Uint8Array {
   const addr = strip0x(market).toLowerCase();
   const bh = strip0x(blockhash).toLowerCase();
-  if (!/^[0-9a-f]{40}$/.test(addr)) throw new Error("Expected a 20-byte 0x-prefixed address.");
-  if (!/^[0-9a-f]{64}$/.test(bh)) throw new Error("Expected a 32-byte 0x-prefixed seed.");
+  if (!/^[0-9a-f]{40}$/.test(addr)) throw new Error("Enter a 20-byte address starting with 0x.");
+  if (!/^[0-9a-f]{64}$/.test(bh)) throw new Error("Enter a 32-byte seed starting with 0x.");
   const tag = new TextEncoder().encode("challenge");
   const tagHex = bytesToHex(tag).padEnd(64, "0");
   const encoded =
@@ -161,7 +161,7 @@ export const publicDstFor = (id: CurveId) => "ECDLP-PROOF-V01-with-" + CURVES[id
 
 /** A public challenge: hash_to_curve of the message's UTF-8 bytes under `dst`, as the registry computes it. */
 export function publicChallenge(curve: CurveId, message: string, dst: string): ChallengePoint {
-  if (!dst) throw new Error("The domain separation tag must not be empty.");
+  if (!dst) throw new Error("The domain separation tag (DST) can't be empty.");
   return toChallengePoint(curve, hashToCurve(curve, new TextEncoder().encode(message), dst));
 }
 
@@ -189,7 +189,7 @@ function base(curve: CurveId): { multiply(k: bigint): AnyPoint } {
 export function parseScalar(input: string): bigint {
   const s = input.trim();
   if (!s) throw new Error("Enter a scalar.");
-  if (!/^(0x[0-9a-fA-F]+|[0-9]+)$/.test(s)) throw new Error("A scalar is a decimal or 0x-prefixed hex integer.");
+  if (!/^(0x[0-9a-fA-F]+|[0-9]+)$/.test(s)) throw new Error("Enter the scalar as a decimal number, or as hex starting with 0x.");
   return BigInt(s);
 }
 

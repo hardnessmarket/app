@@ -36,7 +36,7 @@ export function DepthTable({ m }: { m: MarketView }) {
   if (price === null || !positions.length) {
     return (
       <p className="small muted">
-        {loading ? "Reading liquidity positions from the chain…" : m.status !== "open" || m.deadline <= now ? "This market is closed, so its pool no longer trades." : "The pool holds no liquidity, so trades cannot fill."}
+        {loading ? "Reading liquidity positions from the chain…" : m.status !== "open" || m.deadline <= now ? "This market has closed, so its pool no longer trades." : "The pool has no liquidity, so trades can't go through right now."}
       </p>
     );
   }
@@ -66,14 +66,14 @@ export function DepthTable({ m }: { m: MarketView }) {
   return (
     <div className="table-wrap">
       <table className="book">
-        <thead><tr><th>YES price</th><th>YES shares</th><th>Cumulative USDC</th></tr></thead>
+        <thead><tr><th>YES price</th><th>YES shares</th><th>Total USDC</th></tr></thead>
         <tbody>
-          {asks.length ? [...asks].reverse().map((l) => row(l, "ask")) : <tr><td colSpan={3} className="faint">No YES offered above {cents(price)}</td></tr>}
+          {asks.length ? [...asks].reverse().map((l) => row(l, "ask")) : <tr><td colSpan={3} className="faint">No YES for sale above {cents(price)}</td></tr>}
           <tr className="mid"><td colSpan={3}><b className="mono">{cents(price)}</b> spot · implied probability {pct(price, 2)}</td></tr>
           {bids.length ? bids.map((l) => row(l, "bid")) : <tr><td colSpan={3} className="faint">No bids below {cents(price)}</td></tr>}
         </tbody>
       </table>
-      {loading && <p className="xs faint" style={{ marginTop: 8 }}>Still reading liquidity history ({Math.floor((m.historyProgress ?? 0) * 100)}%). Depth may be incomplete.</p>}
+      {loading && <p className="xs faint" style={{ marginTop: 8 }}>Still reading liquidity history ({Math.floor((m.historyProgress ?? 0) * 100)}%). The depth shown may be incomplete.</p>}
     </div>
   );
 }
@@ -124,7 +124,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
     const L = spend / (usdcPer + yesPer);
     const u = usdcPer * L * (1 + SLIPPAGE), y = yesPer * L * (1 + SLIPPAGE);
     const split = b ? Math.max(0, y - num(b.YES)) : y;
-    const error = b && split + u > num(b.USDC) ? `Requires about ${f2(split + u)} USDC; the wallet holds ${f2(num(b.USDC))}.` : undefined;
+    const error = b && split + u > num(b.USDC) ? `This needs about ${f2(split + u)} USDC. The wallet has ${f2(num(b.USDC))}.` : undefined;
     plan = { lower, upper, L: BigInt(Math.floor(L * 1e6)), usdc: u, yes: y, split, error };
   }
 
@@ -169,18 +169,18 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
           open ? (
             <>
               <div className="input-row">
-                <label className="field" style={{ flex: 1 }}><span>Range from</span><div className="input-suffix"><input className="input" inputMode="decimal" value={lo} onChange={(e) => setLo(e.target.value.replace(/[^0-9.]/g, ""))} /><span>%</span></div></label>
-                <label className="field" style={{ flex: 1 }}><span>Range to</span><div className="input-suffix"><input className="input" inputMode="decimal" value={hi} onChange={(e) => setHi(e.target.value.replace(/[^0-9.]/g, ""))} /><span>%</span></div></label>
+                <label className="field" style={{ flex: 1 }}><span>Low end of range</span><div className="input-suffix"><input className="input" inputMode="decimal" value={lo} onChange={(e) => setLo(e.target.value.replace(/[^0-9.]/g, ""))} /><span>%</span></div></label>
+                <label className="field" style={{ flex: 1 }}><span>High end of range</span><div className="input-suffix"><input className="input" inputMode="decimal" value={hi} onChange={(e) => setHi(e.target.value.replace(/[^0-9.]/g, ""))} /><span>%</span></div></label>
               </div>
               <label className="field"><span>Budget</span><div className="input-suffix"><input className="input" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.]/g, ""))} /><span>USDC</span></div></label>
               {plan ? (
                 <div className="quote-rows">
-                  <div><span>Deposits (est.)</span><b>{f2(plan.usdc / (1 + SLIPPAGE))} USDC + {f2(plan.yes / (1 + SLIPPAGE))} YES</b></div>
-                  {plan.split > 0 && <div><span>Splits first</span><b>{f2(plan.split)} USDC → YES + NO</b></div>}
+                  <div><span>You deposit (estimate)</span><b>{f2(plan.usdc / (1 + SLIPPAGE))} USDC + {f2(plan.yes / (1 + SLIPPAGE))} YES</b></div>
+                  {plan.split > 0 && <div><span>Converted first</span><b>{f2(plan.split)} USDC → YES + NO</b></div>}
                   <div><span>Price protection</span><b>{pct(SLIPPAGE)}</b></div>
                 </div>
               ) : (
-                <div className="notice notice--warn" style={{ marginBottom: 12 }}>Enter a range between 0% and 100% (lower bound first) and a positive budget.</div>
+                <div className="notice notice--warn" style={{ marginBottom: 12 }}>Enter a range between 0% and 100%, low end first, and a budget above zero.</div>
               )}
               {plan?.error && <div className="notice notice--warn" style={{ marginBottom: 12 }}>{plan.error}</div>}
               <WalletGate>
@@ -189,8 +189,9 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
                 </button>
               </WalletGate>
               <p className="xs faint" style={{ marginTop: 12 }}>
-                The pool charges no fee, so providers earn nothing from trades. As the price moves, a position fills with the side traders sell.
-                Splitting leaves you holding NO. Funding the YES side of the book is how a project posts a bounty.
+                <b>Know the risk:</b> the pool charges no fee, so providers earn nothing from trades. As the price moves, your position fills up with
+                whatever traders are selling. Converting USDC into YES also leaves you holding NO. Liquidity above the current price is how a project
+                posts a bounty.
               </p>
             </>
           ) : (
@@ -218,7 +219,7 @@ function LiquidityPanelInner({ m }: { m: MarketView }) {
                   </tbody>
                 </table>
                 {mine.length > 1 && <button className="btn btn--ghost btn--block" style={{ marginTop: 12 }} disabled={!!state.busy} onClick={() => withdraw(mine)}>Withdraw all</button>}
-                <p className="xs faint" style={{ marginTop: 12 }}>Withdrawals send the position's USDC and YES to the wallet. Withdrawals while trading is open require at least 99% of the current holdings.</p>
+                <p className="xs faint" style={{ marginTop: 12 }}>Withdrawing sends the position's USDC and YES to your wallet. While trading is open, a withdrawal must return at least 99% of what the position holds now, which protects you if the price moves first.</p>
               </>
             )}
           </WalletGate>

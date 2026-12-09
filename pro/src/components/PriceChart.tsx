@@ -136,9 +136,9 @@ export function PriceChart({ history, price, progress = 1 }: { history: PricePoi
       {progress < 1 ? (
         <figcaption className="xs faint">Reading trade history from the chain: {Math.floor(progress * 100)}%</figcaption>
       ) : history.length <= 1 ? (
-        <figcaption className="xs faint">No trades yet. The line shows the opening price.</figcaption>
+        <figcaption className="xs faint">No trades yet. The line is the opening price.</figcaption>
       ) : (
-        <figcaption className="xs faint">YES price in USDC from the Uniswap v4 pool. Times in UTC.</figcaption>
+        <figcaption className="xs faint">YES price in USDC, from the market's Uniswap v4 pool. Times are UTC.</figcaption>
       )}
     </figure>
   );

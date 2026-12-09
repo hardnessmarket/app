@@ -8,12 +8,12 @@ type Filter = "all" | Family;
 type StatusFilter = "all" | "open" | "resolved";
 
 const PROPOSED = [
-  ["Proof-system soundness", "Fixed verifier, known-false statement"],
-  ["Hash collisions", "SHA-256, Keccak-256, Poseidon"],
-  ["Integer factoring", "RSA-2048"],
-  ["Lattices", "Published SVP / LWE instances"],
-  ["Post-quantum signatures", "Forgery under a fixed key"],
-  ["Umbrella and component markets", "Per verifier stack"],
+  ["Proof-system soundness", "A fixed verifier accepts a known-false statement"],
+  ["Hash collisions", "Two inputs with the same SHA-256, Keccak-256 or Poseidon hash"],
+  ["Integer factoring", "The factors of an RSA-2048 modulus"],
+  ["Lattices", "Published SVP and LWE instances"],
+  ["Post-quantum signatures", "A forged signature under a fixed key"],
+  ["Umbrella and component markets", "One umbrella per verifier stack"],
 ];
 
 export function Markets() {
@@ -36,8 +36,8 @@ export function Markets() {
         <p className="eyebrow">Markets</p>
         <h1>Assumptions under price</h1>
         <p className="lede">
-          Each row is a market on one assumption and one deadline. P(break) is the YES price in USDC: the market's implied probability that a
-          proof of the break lands onchain by the deadline.
+          Each row is one market: one assumption and one deadline. P(break) is the price of a YES share in USDC. It is the market's implied
+          probability that a proof of the break lands onchain by the deadline.
         </p>
       </div>
 
@@ -45,7 +45,7 @@ export function Markets() {
         <div className="chips" role="group" aria-label="Filter by family">
           {(["all", "ordinary", "pairing"] as Filter[]).map((f) => (
             <button key={f} className="chip" aria-pressed={family === f} onClick={() => setFamily(f)}>
-              {f === "all" ? "All families" : FAMILY_LABEL[f]} <span className="faint">{count(f)}</span>
+              {f === "all" ? "All curves" : FAMILY_LABEL[f]} <span className="faint">{count(f)}</span>
             </button>
           ))}
         </div>
@@ -61,8 +61,8 @@ export function Markets() {
       {mode === "error" ? <ChainError /> : <MarketsTable markets={shown} loading={mode === "loading"} />}
 
       <p className="xs faint" style={{ marginTop: 14 }}>
-        Liquidity values the pool's YES at the spot price. Volume is the USDC side of every trade since deployment. Both are read from event
-        logs and fill in after prices, which come straight from each pool's state.
+        Liquidity is the pool's USDC plus its YES valued at the current price. Volume is the USDC traded since deployment. Both come from the
+        chain's event logs, so they appear shortly after prices, which are read directly from each pool.
       </p>
 
       <section className="section" style={{ marginTop: 40 }}>
@@ -70,13 +70,13 @@ export function Markets() {
           <div>
             <p className="eyebrow">Roadmap</p>
             <h2>Proposed market types</h2>
-            <p className="muted">Research proposals. None of these are deployed and none can be traded.</p>
+            <p className="muted">These are research proposals. None is deployed, and none can be traded.</p>
           </div>
-          <a className="btn btn--ghost" href="#/research">Research notes</a>
+          <a className="btn btn--ghost" href="#/research">Read the research</a>
         </div>
         <div className="table-wrap">
           <table className="data">
-            <thead><tr><th>Assumption family</th><th>Break evidence</th><th>Status</th></tr></thead>
+            <thead><tr><th>Assumption family</th><th>What counts as a break</th><th>Status</th></tr></thead>
             <tbody>
               {PROPOSED.map(([a, b]) => (
                 <tr key={a}><td className="cell-title">{a}</td><td className="muted">{b}</td><td><span className="tag">Proposed</span></td></tr>

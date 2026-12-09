@@ -41,8 +41,8 @@ function Addresses() {
   return (
     <>
       <p>
-        Network: Sepolia (chain id {dep.chainId}). Deployment block {dep.fromBlock?.toLocaleString("en-US") ?? "—"}. These addresses are read from
-        the app's deployment file; the curve and deadline columns come from the contracts once loaded.
+        Network: Sepolia (chain id {dep.chainId}). Deployment block {dep.fromBlock?.toLocaleString("en-US") ?? "—"}. The addresses come from the
+        app's deployment file. The curve and deadline columns are read from the contracts once they load.
       </p>
       <table className="kv">
         <tbody>
@@ -68,7 +68,7 @@ function Addresses() {
           </tbody>
         </table>
       </div>
-      <p className="xs faint">Market addresses are mined so their low 14 bits equal 0x2a80, the Uniswap v4 hook permission flags the market uses.</p>
+      <p className="xs faint">Each market address is mined so its low 14 bits equal 0x2a80. Uniswap v4 reads those bits as the market's hook permissions.</p>
     </>
   );
 }
@@ -96,15 +96,15 @@ const SECTIONS: DocSection[] = [
     title: "Settlement rules",
     body: (
       <>
-        <p>A market resolves <b>YES</b> as soon as either condition holds, with the proof's block timestamp at or before <code>deadline</code>:</p>
+        <p>A market resolves <b>YES</b> as soon as either of these is recorded in a block with a timestamp at or before <code>deadline</code>:</p>
         <ul>
-          <li>its anchor records a valid solution of the shared challenge (<code>challengeSolvedAt() ≤ deadline</code>), or</li>
-          <li>its registry records a public break on its curve (<code>firstBreakAt(curve) ≤ deadline</code>).</li>
+          <li>a valid solution to its challenge, recorded by its anchor (<code>challengeSolvedAt() ≤ deadline</code>), or</li>
+          <li>a public break on its curve, recorded by its registry (<code>firstBreakAt(curve) ≤ deadline</code>).</li>
         </ul>
         <p>
-          It resolves <b>NO</b> once the block timestamp exceeds <code>deadline</code> with neither recorded in time. A proof accepted later cannot
-          change a NO result, but it still settles markets with later deadlines. The order in which breaks were discovered does not matter: only
-          the timestamps of successful onchain submissions count.
+          It resolves <b>NO</b> once a block's timestamp passes <code>deadline</code> with neither recorded. A later proof cannot change a NO
+          result, though it still settles markets with later deadlines. When a break was discovered does not matter. Only the timestamp of the
+          successful onchain submission counts.
         </p>
         <Code lang="solidity" code={`function trading()  public view returns (bool) { return block.timestamp <= deadline && !yesWins(); }
 function resolved() public view returns (bool) { return block.timestamp > deadline || yesWins(); }
@@ -132,20 +132,20 @@ function yesWins()  public view returns (bool) {
     body: (
       <>
         <p>
-          The challenge is a point P in the curve's prime-order group whose discrete log nobody knows, because nobody chose it: it is a hash of
-          data fixed before the market existed.
+          The challenge is a point P in the curve's prime-order group. Nobody knows its discrete log because nobody chose it: P is a hash of
+          data that was fixed before the market existed.
         </p>
         <Code lang="solidity" code={DERIVE} />
         <ol className="steps">
-          <li><div><b>Seed.</b> <code>blockhash(block.number − 256)</code> at deployment, stored as <code>seed()</code>. Including the market address and curve id means two markets deployed in the same block never share a challenge.</div></li>
+          <li><div><b>Seed.</b> <code>blockhash(block.number − 256)</code> at deployment, stored as <code>seed()</code>. The next step mixes in the market address and curve id, so two markets deployed in the same block never share a challenge.</div></li>
           <li><div><b>Challenge hash.</b> <code>keccak256(abi.encode("challenge", market, curve, seed))</code>. The string is ABI-encoded as a dynamic <code>string</code>.</div></li>
-          <li><div><b>Message.</b> The 32-byte hash followed by a 32-byte big-endian counter, zero in practice: 64 bytes.</div></li>
+          <li><div><b>Message.</b> 64 bytes: the 32-byte hash, then a 32-byte big-endian counter that is zero in practice.</div></li>
           <li><div><b>Point.</b> RFC 9380 <code>hash_to_curve</code> (the random-oracle variant, not <code>encode_to_curve</code>) under the curve's suite, with DST <code>"HARDNESSMARKET_" ‖ suite ID</code>.</div></li>
         </ol>
         <p>
-          Coordinates are stored as two 256-bit words each (<code>hi &lt;&lt; 256 | lo</code>); BLS12-381 G2 coordinates are elements of F<sub>p²</sub>,
-          stored as real and imaginary parts. <code>challengePoint()</code> returns all eight words. The challenge can be checked with any
-          mainstream RFC 9380 library; every market page re-derives it in the browser.
+          Each coordinate is stored as two 256-bit words (<code>hi &lt;&lt; 256 | lo</code>). BLS12-381 G2 coordinates are elements of
+          F<sub>p²</sub>, stored as real and imaginary parts. <code>challengePoint()</code> returns all eight words. Any mainstream RFC 9380
+          library can check the challenge, and every market page re-derives it in your browser.
         </p>
         <Code lang="javascript" code={VERIFY_JS} />
       </>
@@ -172,8 +172,8 @@ function yesWins()  public view returns (bool) {
           </table>
         </div>
         <p className="small muted">
-          RFC 9380 defines every suite except BN254's, which is built by the rules of RFC 9380 §8.9 and matches gnark-crypto. edwards25519 needs
-          SHA-512, which has no EVM precompile, so it is the most expensive curve to derive (about 0.6M gas). Market DSTs are, for example,
+          RFC 9380 defines every suite except BN254's. That one follows the rules in RFC 9380 §8.9 and matches gnark-crypto. edwards25519 needs
+          SHA-512, which has no EVM precompile, so it is the most expensive curve to derive (about 0.6M gas). An example market DST is
           <code> {dstFor(0)}</code>.
         </p>
       </>
@@ -185,17 +185,17 @@ function yesWins()  public view returns (bool) {
     body: (
       <>
         <p>
-          A market's own challenge is one point. A public break widens what counts: anyone can call
-          <code> PublicBreakRegistry.submit(curve, message, dst, scalar)</code> with any message and any non-empty DST. The registry hashes the exact
-          message bytes to the curve with the curve's suite (no market prefix, no counter), rejects the identity, and checks that
-          scalar·G equals the result.
+          A market's own challenge is a single point. A public break lets anyone prove a break on a point of their choosing, as long as it comes
+          from a hash. Call <code> PublicBreakRegistry.submit(curve, message, dst, scalar)</code> with any message and any non-empty DST. The
+          registry hashes the exact message bytes to the curve with the curve's suite (no market prefix, no counter), rejects the identity point,
+          and checks that scalar·G equals the result.
         </p>
         <ul>
-          <li>No point, commitment or registration is needed in advance. Because the registry derives the point itself, nobody can submit a point whose discrete log they generated.</li>
-          <li>The first accepted submission per curve sets <code>firstBreakAt(curve)</code> permanently and emits <code>PublicBreakRecorded</code> with the transcript and scalar. Later submissions revert.</li>
-          <li>It resolves YES every market on that curve, on that registry, whose deadline is at or after the recorded timestamp.</li>
+          <li>Nothing needs to be registered or committed in advance. The registry derives the point itself, so nobody can submit a point whose discrete log they already knew.</li>
+          <li>The first accepted submission on a curve sets <code>firstBreakAt(curve)</code> permanently and emits <code>PublicBreakRecorded</code> with the message, DST and scalar. Later submissions on that curve revert.</li>
+          <li>It resolves YES every market that uses that registry and curve and whose deadline is at or after the recorded timestamp.</li>
           <li>BLS12-381 G1 and G2 are separate groups with separate records.</li>
-          <li>It proves the discrete log of one hash output, not that an attack works on every point. A paper or a post settles nothing until someone submits the proof.</li>
+          <li>It proves the discrete log of one hash output, not that an attack works on every point. A paper or a blog post settles nothing until someone submits a proof.</li>
         </ul>
         <p>Example: message <code>p-256 is broken</code>, DST <code>ECDLP-PROOF-V01-with-P256_XMD:SHA-256_SSWU_RO_</code>, curve 1.</p>
       </>
@@ -207,16 +207,16 @@ function yesWins()  public view returns (bool) {
     body: (
       <>
         <p>
-          To offer the same unsolved challenge with another deadline, a market is deployed with an existing market as its <code>anchor</code>. The
-          linked market copies the anchor's seed and challenge point, uses the same curve and registry, and applies its own deadline.
+          To offer an unsolved challenge with another deadline, a new market is deployed with an existing market as its <code>anchor</code>.
+          The linked market copies the anchor's seed and challenge point, uses the same curve and registry, and has its own deadline.
         </p>
         <ul>
-          <li>Proofs go to the anchor: <code>submitProof</code> on a linked market reverts with <code>OnlyAnchor</code>. One accepted proof settles every market sharing the challenge, each against its own deadline.</li>
-          <li>An anchor accepts a solution after its own deadline, because a linked market may expire later.</li>
+          <li>Proofs go to the anchor. Calling <code>submitProof</code> on a linked market reverts with <code>OnlyAnchor</code>. One accepted proof settles every market that shares the challenge, each against its own deadline.</li>
+          <li>An anchor still accepts a solution after its own deadline, because a linked market may expire later.</li>
           <li>A linked market can only be created while the anchor's challenge is unsolved.</li>
-          <li>The constructor checks the values the anchor reports, not that its code is HardnessMarket. Verify the anchor's bytecode before trading a linked market.</li>
+          <li>The constructor trusts the values the anchor reports. It does not check that the anchor runs HardnessMarket code, so verify the anchor's bytecode before trading a linked market.</li>
         </ul>
-        <p>Linked markets are how a term structure is built on one challenge: same evidence, several deadlines.</p>
+        <p>Linked markets give one challenge several deadlines, which is how a term structure is built.</p>
       </>
     ),
   },
@@ -226,9 +226,9 @@ function yesWins()  public view returns (bool) {
     body: (
       <>
         <p>
-          <code>swap(side, amount, minOutput, recipient)</code> trades against the market's YES/USDC pool. All four sides use the same pool. Amounts
-          are in 6-decimal base units. A partial fill or a missed <code>minOutput</code> reverts the whole transaction; a trade the pool cannot
-          fill reverts with <code>PriceLimit</code>.
+          <code>swap(side, amount, minOutput, recipient)</code> trades against the market's YES/USDC pool, which all four sides share. Amounts
+          are in 6-decimal base units. A missed <code>minOutput</code> reverts the whole transaction, and so does a trade the pool cannot fill
+          completely, with <code>PriceLimit</code>.
         </p>
         <div className="table-wrap">
           <table className="data">
@@ -237,13 +237,13 @@ function yesWins()  public view returns (bool) {
           </table>
         </div>
         <p>
-          <code>liquidity(lower, upper, change, minDelta0, minDelta1)</code> adds (positive change) or withdraws (negative) a concentrated-liquidity
-          range. Anyone can add while trading is open and withdraw at any time, before or after settlement. Each provider's positions are
-          kept apart by using the provider's address as the position salt. The pool charges no LP fee.
+          <code>liquidity(lower, upper, change, minDelta0, minDelta1)</code> adds liquidity to a price range when <code>change</code> is
+          positive and withdraws it when negative. Anyone can add while trading is open and withdraw at any time, before or after settlement.
+          The provider's address is used as the position salt, so each provider's positions stay separate.
         </p>
         <p>
-          The pool's fee is zero. If Uniswap governance enables a protocol fee in one direction, swaps in that direction revert with
-          <code> ProtocolFeeEnabled</code> rather than pay it (BuyYes and SellNo share one direction; SellYes and BuyNo the other).
+          The pool charges no fee. If Uniswap governance turns on a protocol fee in one direction, swaps in that direction revert with
+          <code> ProtocolFeeEnabled</code> instead of paying it. BuyYes and SellNo share one direction; SellYes and BuyNo share the other.
         </p>
       </>
     ),
@@ -256,13 +256,13 @@ function yesWins()  public view returns (bool) {
       <>
         <ul>
           <li><b>No audit.</b> The contracts have not been independently audited. They are deployed on Sepolia testnet only.</li>
-          <li><b>Proof exposure.</b> A pending proof transaction reveals the scalar before inclusion. Others can copy it or trade ahead of it. A swap ordered after a qualifying proof reverts. <code>minOutput</code> bounds price, not ordering.</li>
-          <li><b>Scope of a break.</b> Markets settle only on a valid discrete log of a supported hash-to-curve output. Implementation bugs, leaked keys and side channels are out of scope, as are breaks published only off-chain.</li>
+          <li><b>Proof exposure.</b> A pending proof transaction reveals the scalar before it is mined, so others can copy it or trade ahead of it. A swap ordered after a qualifying proof reverts. <code>minOutput</code> limits the price, not the ordering.</li>
+          <li><b>What counts as a break.</b> Markets settle only on a valid discrete log of a supported hash-to-curve output. Implementation bugs, leaked keys, side channels and breaks published only offchain do not count.</li>
           <li><b>Bytecode trust.</b> A market trusts the registry and, if linked, the anchor it was deployed with. Verify both against the published source.</li>
-          <li><b>Chain and asset dependencies.</b> Settlement assumes Ethereum stays live and canonical, USDC stays transferable, and the Uniswap v4 PoolManager behaves as specified.</li>
-          <li><b>Liquidity.</b> Providers can withdraw at any time. Prices on thin pools move sharply and say little.</li>
-          <li><b>Challenge honesty.</b> The challenge is only as unpredictable as the block hash it uses. Anyone can, and the app does, re-derive each challenge from public data.</li>
-          <li><b>Interface.</b> This site reads the chain through a public RPC endpoint and shows what it returns. Simulate and check transactions in your wallet.</li>
+          <li><b>Dependencies.</b> Settlement assumes Ethereum stays live and canonical, USDC stays transferable, and the Uniswap v4 PoolManager works as specified.</li>
+          <li><b>Liquidity.</b> Providers can withdraw at any time. Prices in thin pools move sharply and mean little.</li>
+          <li><b>Challenge honesty.</b> A challenge is only as unpredictable as the block hash it uses. Anyone can re-derive each challenge from public data, and this app does.</li>
+          <li><b>This website.</b> The site reads the chain through a public RPC endpoint and shows what it returns. Check every transaction in your wallet before signing.</li>
         </ul>
       </>
     ),
@@ -274,7 +274,7 @@ export function Spec({ section }: { section?: string }) {
     <DocLayout
       eyebrow="Specification"
       title="Protocol specification"
-      lede="Settlement rules, challenge construction, public breaks, linked markets, deployed addresses and risks, as implemented in the protocol contracts."
+      lede="How the protocol contracts work: settlement, challenges, public breaks, linked markets, trading, addresses and risks."
       sections={SECTIONS}
       active={section}
       base="/spec"

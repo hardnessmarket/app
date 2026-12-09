@@ -17,14 +17,14 @@ const PROPOSALS: Proposal[] = [
     family: "Verifier stacks",
     body: (
       <p>
-        Price the probability that a deployed proof system accepts a false proof. Fix a verifier contract (a specific Groth16, PLONK or STARK verifier
-        at a specific address) and a statement that is false by construction. Any proof that verifier accepts for that statement is, by
-        definition, a soundness failure, whatever its cause: broken cryptography, a circuit bug or a verifier bug.
+        Price the chance that a deployed proof system accepts a false proof. Fix one verifier contract (a specific Groth16, PLONK or STARK verifier
+        at a specific address) and a statement that is false by construction. If that verifier ever accepts a proof of the statement, soundness
+        has failed, whatever the cause: broken cryptography, a circuit bug or a verifier bug.
       </p>
     ),
     evidence: "A proof π such that verify(vk, x_false, π) returns true",
-    verification: "Call the fixed verifier. Cost is one verification, the same as the rollup pays.",
-    open: "Choosing statements that are provably false yet exercise the same circuit paths as production; verifier upgrades; markets per circuit vs per verifier.",
+    verification: "Call the fixed verifier. It costs one verification, the same as the rollup pays.",
+    open: "How to choose statements that are provably false but exercise the same circuit paths as production. How to handle verifier upgrades. Whether to run one market per circuit or per verifier.",
   },
   {
     id: "umbrella",
@@ -32,15 +32,15 @@ const PROPOSALS: Proposal[] = [
     family: "Market structure",
     body: (
       <p>
-        An umbrella market resolves YES if any failure breaks a verifier stack. Component markets each isolate one cause: the discrete log on the
-        pairing curve, a leak of the trusted-setup secret τ, the q-SDH assumption the scheme relies on. Because the umbrella pays whenever any
-        component does, its price should be at least the highest component's. The spread between the two prices is the market's estimate of
-        risk that no component captures, such as implementation bugs.
+        An umbrella market resolves YES if anything breaks a verifier stack. Component markets each cover one cause: the discrete log on the
+        pairing curve, a leak of the trusted-setup secret τ, or the q-SDH assumption the scheme relies on. The umbrella pays whenever any
+        component does, so its price should be at least the highest component's. The gap between them is the market's estimate of the risk no
+        component covers, such as implementation bugs.
       </p>
     ),
     evidence: "Umbrella: any component's evidence, or a soundness failure. Components: their own evidence.",
     verification: "The umbrella reads the component markets' outcomes plus its own soundness check.",
-    open: "Arbitrage bounds between umbrella and components; how to keep component definitions precise enough to settle.",
+    open: "How tightly arbitrage links the umbrella and component prices. How to define components precisely enough to settle.",
   },
   {
     id: "tau",
@@ -49,12 +49,12 @@ const PROPOSALS: Proposal[] = [
     body: (
       <p>
         A KZG or Groth16 setup publishes powers of a secret τ hidden in the exponent, such as [τ]₁ = τ·G₁. Anyone who knows τ can forge proofs.
-        A market resolves YES on submission of τ itself.
+        The market resolves YES when someone submits τ itself.
       </p>
     ),
     evidence: "A scalar τ with τ·G₁ equal to the published [τ]₁",
     verification: "One scalar multiplication on the setup's curve, as today's markets already do (BN254, BLS12-381 G1).",
-    open: "Which ceremony transcript and which element to fix; a leak is not a discrete-log break, so it needs its own market.",
+    open: "Which ceremony transcript and which element to fix. A leak is not a discrete-log break, so it needs its own market.",
   },
   {
     id: "qsdh",
@@ -63,12 +63,12 @@ const PROPOSALS: Proposal[] = [
     body: (
       <p>
         Given [τ]₁ … [τ^q]₁ and [τ]₂, the q-Strong Diffie–Hellman assumption says no one can output a pair (c, [1/(τ+c)]₁). Many SNARKs and KZG
-        commitments rest on it. A solution is checkable with one pairing equation.
+        commitments rely on it. One pairing equation checks a solution.
       </p>
     ),
     evidence: "A pair (c, P) with e(P, [τ]₂ + c·G₂) = e(G₁, G₂)",
     verification: "Two pairings via the EIP-197 (BN254) or EIP-2537 (BLS12-381) precompiles.",
-    open: "Fixing the instance (an existing ceremony's powers); relation to the τ-leak market.",
+    open: "Which instance to fix, such as an existing ceremony's powers. How it relates to the τ-leak market.",
   },
   {
     id: "hashes",
@@ -76,8 +76,8 @@ const PROPOSALS: Proposal[] = [
     family: "Hash functions",
     body: (
       <p>
-        Markets on collision resistance of SHA-256, Keccak-256 and Poseidon (under fixed parameters). A collision needs no setup: two different
-        inputs with the same digest are self-evidently a break. Second-preimage and preimage markets on fixed targets are possible variants.
+        Markets on the collision resistance of SHA-256, Keccak-256 and Poseidon (with fixed parameters). A collision needs no setup: two different
+        inputs with the same digest are a break on their face. Preimage and second-preimage markets on fixed targets are possible variants.
       </p>
     ),
     evidence: "Two distinct messages m₁ ≠ m₂ with H(m₁) = H(m₂)",
@@ -91,12 +91,12 @@ const PROPOSALS: Proposal[] = [
     body: (
       <p>
         A market on factoring a fixed 2048-bit modulus whose factors nobody knows, such as the RSA-2048 challenge number published by RSA Laboratories.
-        Factoring is the canonical target for a large quantum computer running Shor's algorithm.
+        Factoring is the classic target for a large quantum computer running Shor's algorithm.
       </p>
     ),
     evidence: "Integers p, q > 1 with p · q = N",
     verification: "One big-integer multiplication and comparison, cheap in Solidity.",
-    open: "Whether the published challenge number is trusted to have destroyed factors, or a modulus generated from public randomness is needed instead (harder to make with an unknown factorisation).",
+    open: "Whether to trust that the factors of the published challenge number were destroyed, or to generate a modulus from public randomness instead, which is harder to do while keeping the factors unknown.",
   },
   {
     id: "lattices",
@@ -104,13 +104,13 @@ const PROPOSALS: Proposal[] = [
     family: "Post-quantum assumptions",
     body: (
       <p>
-        Lattice problems underpin ML-KEM and ML-DSA. Markets could fix published instances (for example from the SVP or LWE challenge series) at a
-        dimension and bound, resolving on a vector or secret that meets them.
+        ML-KEM and ML-DSA rest on lattice problems. A market could fix a published instance (for example from the SVP or LWE challenge series) at a
+        given dimension and bound, and resolve on a vector or secret that meets it.
       </p>
     ),
     evidence: "A short vector meeting the norm bound, or an LWE secret consistent with the samples",
-    verification: "Lattice membership and a norm check; cost grows with dimension and may need a succinct proof instead of direct checking.",
-    open: "Instances at cryptographic size are far beyond direct onchain checking; the useful markets may be on smaller instances, as a ladder.",
+    verification: "Check lattice membership and the norm. Cost grows with dimension, so large instances may need a succinct proof instead.",
+    open: "Instances at cryptographic size are far too large to check onchain directly. The useful markets may be smaller instances, as a ladder.",
   },
   {
     id: "pq",
@@ -118,13 +118,13 @@ const PROPOSALS: Proposal[] = [
     family: "Post-quantum signatures",
     body: (
       <p>
-        Markets on forging ML-DSA, SLH-DSA or Falcon signatures: a valid signature on a fixed challenge message under a fixed public key whose secret
-        key nobody holds.
+        Markets on forging ML-DSA, SLH-DSA or Falcon signatures. A break is a valid signature on a fixed message, under a fixed public key whose
+        secret key nobody holds.
       </p>
     ),
     evidence: "A signature σ that verifies for (pk, m_challenge)",
-    verification: "One signature verification in Solidity; costs vary widely by scheme.",
-    open: "Generating a public key with no known secret key (nothing-up-my-sleeve keys) is the central design problem.",
+    verification: "One signature verification in Solidity. Cost varies widely by scheme.",
+    open: "The main design problem is generating a public key that provably has no known secret key.",
   },
   {
     id: "ladders",
@@ -132,14 +132,14 @@ const PROPOSALS: Proposal[] = [
     family: "Market structure",
     body: (
       <p>
-        Markets on deliberately weakened instances (ECDLP on 60-, 80- and 100-bit groups, reduced-round hashes, smaller moduli) give a price for
-        each rung. Unlike a challenge ladder, which records which rungs have fallen, a market ladder gives forward prices for rungs not yet
-        broken, and so a measure of expected progress.
+        Markets on deliberately weakened instances (ECDLP on 60-, 80- and 100-bit groups, reduced-round hashes, smaller moduli) put a price on
+        each rung. A challenge ladder only records which rungs have fallen. A market ladder also prices the rungs still standing, which
+        measures expected progress.
       </p>
     ),
     evidence: "The same evidence as the full-size market, on the smaller instance",
-    verification: "As for the full-size market; small curves may need generic arithmetic rather than precompiles.",
-    open: "Choosing rungs that are informative; relation to published ladders such as arXiv 2508.14011.",
+    verification: "As for the full-size market. Small curves may need generic arithmetic instead of precompiles.",
+    open: "Which rungs are most informative. How they relate to published ladders such as arXiv 2508.14011.",
   },
 ];
 
@@ -150,12 +150,12 @@ export function Research() {
         <p className="eyebrow">Research and roadmap</p>
         <h1>Proposed market types</h1>
         <p className="lede">
-          The live protocol prices one family of assumption: elliptic-curve discrete log, on six groups. The design generalises to any assumption
-          whose break can be checked onchain. These are proposals under research.
+          Today the protocol prices one kind of assumption: the elliptic-curve discrete log, on six groups. The same design works for any
+          assumption whose break a contract can check. These proposals are under research.
         </p>
         <div className="notice notice--warn" style={{ marginTop: 22, maxWidth: "72ch" }}>
-          <b>Nothing on this page is deployed.</b> None of these markets exist and none can be traded. Designs, verification costs and feasibility
-          are open questions and may change or be dropped.
+          <b>Nothing on this page is deployed.</b> None of these markets exist, and none can be traded. Designs, costs and feasibility are still
+          open, and any proposal may change or be dropped.
         </div>
       </div>
 
@@ -187,8 +187,8 @@ export function Research() {
           </div>
           <div className="muted">
             <p>
-              Each proposal keeps the property that makes today's markets trustworthy: the evidence of a break is a short object the contract verifies
-              itself, and the challenge it answers was fixed in public before anyone could know its solution.
+              Each proposal keeps what makes today's markets trustworthy. The evidence of a break is short enough for the contract to verify itself,
+              and the challenge was fixed in public before anyone could know the answer.
             </p>
             <p>Feedback and proposals are welcome on <a href="https://github.com/hardnessmarket" target="_blank" rel="noreferrer">GitHub</a>.</p>
           </div>

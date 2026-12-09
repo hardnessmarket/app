@@ -44,16 +44,16 @@ export function ChallengeSpec({ m }: { m: MarketView }) {
     <>
       <table className="kv">
         <tbody>
-          <tr><th>Assumption</th><td>Discrete logarithm in the prime-order group of {c.name} is infeasible</td></tr>
-          <tr><th>Challenge</th><td>Find <i>k</i> with <i>k</i>·G = P, where P below is derived from public entropy</td></tr>
+          <tr><th>Assumption</th><td>Computing discrete logs in the prime-order group of {c.name} is infeasible</td></tr>
+          <tr><th>Challenge</th><td>Find <i>k</i> such that <i>k</i>·G = P, the point below. P comes from public data, so nobody chose it.</td></tr>
           <tr><th>Curve id</th><td className="mono">{m.curve} <span className="faint">({c.name})</span></td></tr>
           <tr><th>Hash-to-curve suite</th><td className="mono">{c.suite}</td></tr>
           <tr><th>Map</th><td>{c.map}</td></tr>
           <tr><th>DST</th><td><Hex value={dstFor(m.curve)} what="DST" /></td></tr>
-          <tr><th>Anchor market</th><td><Hex value={m.anchor} kind="address" what="anchor address" />{m.linked && <div className="xs faint">This market is linked: it reuses the anchor's challenge, and proofs go to the anchor.</div>}</td></tr>
-          <tr><th>Seed</th><td><Hex value={m.seed} kind={m.live ? "block" : undefined} what="seed" /><div className="xs faint">blockhash(block.number − 256) at the anchor's deployment</div></td></tr>
+          <tr><th>Anchor market</th><td><Hex value={m.anchor} kind="address" what="anchor address" />{m.linked && <div className="xs faint">This market is linked: it uses the anchor's challenge, and proofs go to the anchor.</div>}</td></tr>
+          <tr><th>Seed</th><td><Hex value={m.seed} kind={m.live ? "block" : undefined} what="seed" /><div className="xs faint">Hash of the block 256 blocks before the anchor was deployed: blockhash(block.number − 256)</div></td></tr>
           <tr><th>Challenge hash</th><td>{hash ? <Hex value={hash} what="challenge hash" /> : "—"}<div className="xs faint">keccak256(abi.encode("challenge", anchor, curve, seed))</div></td></tr>
-          <tr><th>hash_to_curve msg</th><td>{msg ? <Hex value={msg} what="message" /> : "—"}<div className="xs faint">Challenge hash ‖ I2OSP(0, 32): 64 bytes</div></td></tr>
+          <tr><th>hash_to_curve msg</th><td>{msg ? <Hex value={msg} what="message" /> : "—"}<div className="xs faint">The challenge hash followed by 32 zero bytes, 64 bytes in all</div></td></tr>
           {m.challenge && coords(m.curve, m.challenge).map(([k, v]) => (
             <tr key={k}><th>P.{k}</th><td><Hex value={v} what={`${k} coordinate`} /></td></tr>
           ))}
@@ -64,15 +64,15 @@ export function ChallengeSpec({ m }: { m: MarketView }) {
         {check && (
           <span className={`verify__result ${check.ok ? "verify__result--ok" : "verify__result--bad"}`} role="status">
             {check.ok
-              ? `✓ Re-derived P with @noble/curves in ${check.ms.toFixed(0)} ms. It matches ${m.live ? "challengePoint() onchain" : "the sample point"}.`
-              : `✗ ${check.error ?? "The re-derived point does not match the stored challenge. Do not trade this market until this is explained."}`}
+              ? `✓ Match. Your browser derived P in ${check.ms.toFixed(0)} ms and it equals ${m.live ? "challengePoint() onchain" : "the sample point"}.`
+              : `✗ ${check.error ?? "Mismatch. The point your browser derived differs from the stored challenge. Don't trade this market until this is explained."}`}
           </span>
         )}
       </div>
       <p className="xs faint" style={{ marginTop: 10 }}>
-        Recomputes the challenge hash and RFC 9380 hash_to_curve locally from the seed, the anchor address and the curve id, then compares the result with
-        {m.live ? " the point the contract stores." : " the displayed point."} Any mainstream RFC 9380 implementation gives the same point
-        {m.curve === 3 ? "; for BN254 use gnark-crypto's HashToG1, which this page's SvdW map mirrors" : ""}.
+        Your browser recomputes the challenge hash and the RFC 9380 hash_to_curve point from the seed, the anchor address and the curve id, then
+        compares the result with {m.live ? "the point the contract stores" : "the point shown above"}. Any standard RFC 9380 library gives the same point.
+        {m.curve === 3 ? " For BN254, use gnark-crypto's HashToG1; this page implements the same SvdW map." : ""}
       </p>
     </>
   );
@@ -136,12 +136,12 @@ export function SubmitProof({ m }: { m: MarketView }) {
 
   const submit = (scalar: bigint, t: Target) =>
     t === "market"
-      ? run("Proof accepted. Every market on this challenge resolves YES.", (write) =>
-          write({ label: "submitProof", address: m.anchor as Address, abi: hardnessMarketAbi, functionName: "submitProof", args: [scalar] }).then(() => {}),
+      ? run("Proof accepted. Every market that shares this challenge has resolved YES.", (write) =>
+          write({ label: "Submit proof", address: m.anchor as Address, abi: hardnessMarketAbi, functionName: "submitProof", args: [scalar] }).then(() => {}),
         )
-      : run(`Public break recorded. Every ${c.name} market whose deadline has not passed resolves YES.`, (write) =>
+      : run(`Public break recorded. Every ${c.name} market whose deadline hadn't passed has resolved YES.`, (write) =>
           write({
-            label: "PublicBreakRegistry.submit",
+            label: "Submit public break",
             address: m.contracts!.registry,
             abi: publicBreakRegistryAbi,
             functionName: "submit",
@@ -161,12 +161,13 @@ export function SubmitProof({ m }: { m: MarketView }) {
         <button role="tab" aria-selected={target === "public"} onClick={() => { setTarget("public"); setResult(null); }}>Public break</button>
       </div>
       {target === "market" ? (
-        <p className="small muted">Submit the scalar <i>k</i> with <i>k</i>·G = P for the challenge above. The call goes to the anchor market and settles every market that shares its challenge.</p>
+        <p className="small muted">Enter the number <i>k</i> with <i>k</i>·G = P for the challenge above. The proof goes to the anchor market and settles every market that shares its challenge.</p>
       ) : (
         <>
           <p className="small muted">
-            Hash any message under any non-empty DST to a {c.name} point with the curve's RFC 9380 suite. A valid discrete log of that point, recorded
-            in the PublicBreakRegistry, resolves YES every {c.name} market whose deadline has not passed. Only the first public break per curve is recorded.
+            Pick any message and any non-empty DST, and hash them to a {c.name} point with the curve's standard RFC 9380 suite. Proving the discrete
+            log of that point records a public break, which resolves YES every {c.name} market whose deadline hasn't passed. Only the first public
+            break on each curve is recorded.
           </p>
           <div className="grid grid--2" style={{ gap: 12 }}>
             <label className="field"><span>Message (UTF-8)</span><input className="input mono" value={message} onChange={(e) => { setMessage(e.target.value); setResult(null); }} /></label>
@@ -182,25 +183,25 @@ export function SubmitProof({ m }: { m: MarketView }) {
       )}
       {solved ? (
         <div className="notice notice--bad">
-          {target === "market" ? `This challenge was solved at ${dateTimeUtc(m.solvedAt)}.` : `A public ${c.name} break was recorded at ${dateTimeUtc(m.publicBreakAt)}.`}
+          {target === "market" ? `This challenge was solved on ${dateTimeUtc(m.solvedAt)}.` : `A public break on ${c.name} was recorded on ${dateTimeUtc(m.publicBreakAt)}.`}
         </div>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); check(); }}>
           <label className="field" htmlFor="scalar">
-            <span>Scalar k (decimal or 0x-hex)</span>
+            <span>Scalar k (decimal, or hex starting with 0x)</span>
           </label>
           <div className="input-row" style={{ marginBottom: 10 }}>
             <input id="scalar" className="input mono" placeholder="0x…" value={input} onChange={(e) => { setInput(e.target.value); setResult(null); }} autoComplete="off" spellCheck={false} />
             <button className="btn btn--ghost" type="submit" disabled={!point}>Check locally</button>
           </div>
-          <p className="xs faint">The check runs in this browser. Nothing is sent unless the scalar matches and you then sign a transaction.</p>
+          <p className="xs faint">The check runs only in your browser. Nothing leaves this page unless the scalar matches and you sign a transaction.</p>
         </form>
       )}
-      {result && !result.ok && <div className="notice" style={{ marginTop: 10 }} role="status">{result.error ?? "No match: k·G ≠ P."}</div>}
+      {result && !result.ok && <div className="notice" style={{ marginTop: 10 }} role="status">{result.error ?? "No match: k·G does not equal P."}</div>}
       {hit && !solved && (
         <div className="notice notice--accent" style={{ marginTop: 10, display: "grid", gap: 10 }}>
-          <div><b>The scalar matches.</b> Submitting it publishes k in the transaction, before it is mined. Anyone watching the mempool can copy it or trade
-            ahead of it. Take any YES position first, in a separate, already confirmed transaction.</div>
+          <div><b>The scalar matches.</b> Submitting it reveals k to everyone as soon as the transaction is broadcast, before it is mined. Others can
+            copy it or trade ahead of you. If you want a YES position, buy it first and wait for that trade to confirm.</div>
           {mode === "live" && m.contracts ? (
             <WalletGate>
               <button className="btn btn--accent" disabled={!!state.busy} onClick={() => submit(hit.scalar!, hit.target)}>
@@ -208,7 +209,7 @@ export function SubmitProof({ m }: { m: MarketView }) {
               </button>
             </WalletGate>
           ) : (
-            <span className="xs">Sample data: nothing to submit.</span>
+            <span className="xs">Sample data: there is nothing to submit.</span>
           )}
         </div>
       )}

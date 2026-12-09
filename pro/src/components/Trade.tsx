@@ -5,7 +5,7 @@ import { useApp, useReadyWallet } from "../chain/AppData";
 import type { MarketView } from "../chain/market";
 import { useTx, type TxState } from "../chain/tx";
 import { useRestricted } from "../lib/geo";
-import { pct, shortHex } from "../lib/format";
+import { shortHex } from "../lib/format";
 import { useExplorer, useNow } from "./ui";
 
 export type Side = "BuyYes" | "SellYes" | "BuyNo" | "SellNo";
@@ -61,7 +61,7 @@ export function TxStatus({ s }: { s: TxState }) {
 /** Replaces a form's submit button when no wallet is ready on the deployment's chain. */
 export function WalletGate({ children }: { children: ReactNode }) {
   const { mode, wallet, chain, connect, connectDev, devRoles, switchChain, walletError } = useApp();
-  if (mode === "sample") return <button className="btn btn--block" disabled>Unavailable with sample data</button>;
+  if (mode === "sample") return <button className="btn btn--block" disabled>Disabled with sample data</button>;
   if (!wallet) {
     return (
       <div style={{ display: "grid", gap: 8 }}>
@@ -95,7 +95,7 @@ function estimate(side: Side, p: number, amt: number) {
 }
 
 /** The pool can't fill the whole amount: the contract reverts with PriceLimit even with no minimum output. */
-const THIN = "The pool does not have enough liquidity to fill this amount. Reduce the size.";
+const THIN = "The pool doesn't have enough liquidity to fill this amount. Try a smaller amount.";
 const tooThin = (e: unknown) => /PriceLimit/.test(String((e as { shortMessage?: string })?.shortMessage ?? "") + String((e as Error)?.message ?? ""));
 
 export function TradePanel({ m }: { m: MarketView }) {
@@ -188,9 +188,9 @@ export function TradePanel({ m }: { m: MarketView }) {
         </label>
         <div className="quote-rows">
           {side === "BuyNo" && !!amt && <div><span>NO received</span><b>{fmt6(amt)} NO</b></div>}
-          <div><span>{quote?.exact ? "You receive" : "You receive (est.)"}</span><b>{quote?.unfillable ? "—" : quote ? `${fmt6(quote.out)} ${meta.outLabel}` : "—"}</b></div>
+          <div><span>{quote?.exact ? "You receive" : "You receive (estimate)"}</span><b>{quote?.unfillable ? "—" : quote ? `${fmt6(quote.out)} ${meta.outLabel}` : "—"}</b></div>
           <div><span>Average {side.endsWith("No") ? "NO" : "YES"} price</span><b>{avg !== null && avg > 0 && avg < 1 ? `${(avg * 100).toFixed(2)}¢` : "—"}</b></div>
-          <div><span>Spot YES price</span><b>{m.price === null ? "—" : pct(m.price, 2)}</b></div>
+          <div><span>Current YES price</span><b>{m.price === null ? "—" : `${(m.price * 100).toFixed(2)}¢`}</b></div>
           <div>
             <span>Slippage limit</span>
             <span className="chips">
@@ -200,15 +200,15 @@ export function TradePanel({ m }: { m: MarketView }) {
         </div>
         {quote?.unfillable && <div className="notice notice--warn" style={{ marginBottom: 12 }} role="status">{THIN}</div>}
         {b && open && b.USDC === 0n && b.YES === 0n && b.NO === 0n && (
-          <p className="xs muted">This wallet holds no USDC on {chain?.name ?? "this network"}. Fund it first.</p>
+          <p className="xs muted">This wallet has no USDC, YES or NO on {chain?.name ?? "this network"}. Add USDC to start trading.</p>
         )}
         <WalletGate>
           <button className="btn btn--accent btn--block" disabled={!amt || short || !open || restricted || !!state.busy || !!quote?.unfillable} onClick={submit}>
-            {restricted ? "Not available in your region" : short ? `Insufficient ${meta.send}` : !approved && amt ? `Approve and ${meta.label.toLowerCase()}` : meta.label}
+            {restricted ? "Not available in your region" : short ? `Not enough ${meta.send}` : !approved && amt ? `Approve and ${meta.label[0].toLowerCase()}${meta.label.slice(1)}` : meta.label}
           </button>
         </WalletGate>
         <TxStatus s={state} />
-        {!quote?.exact && !!amt && m.live && open && <p className="xs faint" style={{ marginTop: 10 }}>Estimate from the spot price. The exact output is simulated before you sign.</p>}
+        {!quote?.exact && !!amt && m.live && open && <p className="xs faint" style={{ marginTop: 10 }}>Estimated from the current price. The exact amount is simulated before you sign.</p>}
       </div>
     </section>
   );
@@ -229,7 +229,7 @@ export function RedeemPanel({ m }: { m: MarketView }) {
     <section className="panel" aria-labelledby="redeem-h">
       <div className="panel__head"><h3 id="redeem-h">Redeem</h3><span className={`tag ${winner === "YES" ? "tag--bad" : ""}`}>{winner} won</span></div>
       <div className="panel__body">
-        <p className="small muted">Each {winner} share redeems for 1 USDC. Redemption has no deadline.</p>
+        <p className="small muted">Each {winner} share redeems for 1 USDC, with no time limit.</p>
         <WalletGate>
           <button className="btn btn--accent btn--block" disabled={won === 0n || !!state.busy} onClick={redeem}>
             {won === 0n ? `No ${winner} to redeem` : `Redeem ${fmt6(won)} ${winner}`}

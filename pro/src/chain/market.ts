@@ -118,14 +118,14 @@ export async function loadLiveMarket(client: PublicClient, address: Address, fro
 
 const FRIENDLY: Record<string, string> = {
   Closed: "Trading is closed for this market.",
-  PriceLimit: "The price moved past your slippage limit. Try again or allow more slippage.",
-  InvalidOpening: "The contract rejected that input (for a proof, the key doesn't match).",
+  PriceLimit: "The price moved past your slippage limit, or the pool can't fill this size. Try a smaller amount or a higher slippage limit.",
+  InvalidOpening: "The contract rejected the proof: that scalar doesn't match the challenge.",
   ChallengeAlreadySolved: "Someone already solved this challenge.",
   OnlyAnchor: "Proofs go to the anchor market, not a linked one.",
-  ProtocolFeeEnabled: "Uniswap has a protocol fee on in this direction, so this swap is blocked. Try the opposite side.",
+  ProtocolFeeEnabled: "Uniswap has turned on a protocol fee for this trade direction, so the market blocks it. The opposite side may still work.",
   BreakAlreadyRecorded: "A public break is already recorded for this curve.",
-  InvalidPublicBreak: "The registry says that scalar doesn't match the message and DST.",
-  ERC20InsufficientBalance: "Not enough tokens in your wallet.",
+  InvalidPublicBreak: "The registry rejected the proof: that scalar doesn't match the message and DST.",
+  ERC20InsufficientBalance: "Your wallet doesn't hold enough of that token.",
   ERC20InsufficientAllowance: "The market isn't approved to spend that token yet.",
 };
 
@@ -142,10 +142,10 @@ const NODE_TROUBLE = /HTTP error|HTTP request failed|database error|failed to ge
 export function explain(err: unknown): string {
   const text = err instanceof Error ? `${err.message} ${(err as BaseError).details ?? ""}` : String(err);
   if (NODE_TROUBLE.test(text)) {
-    return "The network node couldn't process this. That's a node problem, not something wrong with your transaction. Check your wallet's activity, then try again in a moment.";
+    return "The RPC node couldn't process this request. That's a problem with the node, not your transaction. Check your wallet's activity, then try again shortly.";
   }
   if (err instanceof BaseError) {
-    if (err.walk((e) => e instanceof UserRejectedRequestError)) return "You cancelled it in your wallet.";
+    if (err.walk((e) => e instanceof UserRejectedRequestError)) return "You cancelled the request in your wallet.";
     const revert = err.walk((e) => e instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
     const name = revert?.data?.errorName ?? (revert?.signature && SELECTORS[revert.signature]);
     if (name) return FRIENDLY[name] ?? `The contract reverted with ${name}.`;

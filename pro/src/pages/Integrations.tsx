@@ -73,18 +73,18 @@ const SECTIONS: DocSection[] = [
     body: (
       <>
         <p>
-          A YES share pays 1 USDC if the assumption is shown broken by the deadline and nothing otherwise. A protocol, custodian or foundation
-          whose losses in a break are roughly proportional to assets secured can buy YES sized to the loss it wants to offset.
+          A YES share pays 1 USDC if the assumption is proven broken by the deadline, and nothing otherwise. If a break would cost you roughly in
+          proportion to the assets you secure, as it would a protocol, custodian or foundation, you can buy enough YES to offset that loss.
         </p>
         <ul>
-          <li><b>Payout timing.</b> YES is redeemable in the block the proof lands: the hedge pays when the event becomes public, not after a claims process.</li>
-          <li><b>Basis.</b> The market pays on a proof of a discrete log on the curve. An implementation bug, a leaked key or a side channel in your own stack is not covered.</li>
-          <li><b>Capacity.</b> Size is bounded by pool liquidity. The depth table on each market shows what a given size would cost.</li>
-          <li><b>Counterparty.</b> Collateral is fully posted: every YES/NO pair is backed by 1 USDC held by the market. There is no insurer balance sheet, but there is smart-contract risk and USDC issuer risk.</li>
-          <li><b>Roll.</b> Each market has one deadline. Continuous cover means rolling into a later market before expiry.</li>
+          <li><b>Payout timing.</b> YES can be redeemed in the block the proof lands. The hedge pays the moment the break is public, with no claims process.</li>
+          <li><b>What's covered.</b> The market pays only on a proven discrete log on the curve. A bug, a leaked key or a side channel in your own systems is not covered.</li>
+          <li><b>Size.</b> How much you can buy depends on the pool's liquidity. Each market's depth table shows what a given size would cost.</li>
+          <li><b>Counterparty.</b> Every YES and NO pair is backed by 1 USDC held in the market contract, so there is no insurer who might fail to pay. The remaining risks are bugs in the contracts and the USDC issuer.</li>
+          <li><b>Rolling.</b> Each market has one deadline. For continuous cover, move into a later market before the current one expires.</li>
         </ul>
         <p className="muted small">
-          A NO position is the opposite trade: it pays if the assumption holds, which makes it a way to be paid for underwriting the assumption.
+          NO is the opposite trade. It pays if the assumption holds, so holding NO is a way to be paid for underwriting it.
         </p>
       </>
     ),
@@ -95,23 +95,23 @@ const SECTIONS: DocSection[] = [
     body: (
       <>
         <p>
-          Settlement is contract state, so other contracts can react to it in the same block, with no keeper or oracle in between. A rollup can stop
-          finalising withdrawals when the curve under its verifier falls; a smart wallet can refuse ECDSA signatures and require a post-quantum key
-          once secp256k1 does.
+          A market's outcome is ordinary contract state, so other contracts can read it and react in the same block, with no keeper or oracle in
+          between. A rollup can stop finalising withdrawals once the curve under its verifier is broken. A smart wallet can stop accepting ECDSA
+          signatures and require a post-quantum key once secp256k1 is.
         </p>
         <Code lang="solidity" code={INTERFACE} />
         <p>
-          For a switch, read the underlying proofs rather than a single market's outcome. A market's <code>yesWins()</code> only counts proofs at
-          or before its own deadline. The registry's <code>firstBreakAt(curve)</code> and the anchor's <code>challengeSolvedAt()</code> are set
-          once and never cleared, so they stay meaningful after every market on the curve has expired.
+          For a kill switch, read the proofs themselves, not one market's outcome. A market's <code>yesWins()</code> only counts proofs that land
+          by its own deadline, so it stays false after that market resolves NO. The registry's <code>firstBreakAt(curve)</code> and the
+          anchor's <code>challengeSolvedAt()</code> are set once and never cleared, so they keep working after every market on the curve has expired.
         </p>
         <Code lang="solidity" code={KILL_SWITCH} />
-        <p>If you do want the market's own outcome, for example to settle a hedge, use both views:</p>
+        <p>When you do want one market's outcome, for example to settle a hedge, check both views:</p>
         <Code lang="solidity" code={MARKET_SCOPED} />
         <div className="notice notice--warn small">
-          <b>Before wiring a switch to mainnet value:</b> verify the market's and registry's runtime bytecode against the published source, decide
-          how a halted contract recovers, and remember that a public break proves the discrete log of one hash output, which is strong evidence
-          of a general break but not the same thing. The contracts are unaudited and currently deployed on Sepolia only.
+          <b>Before connecting a switch to real funds:</b> check the market's and registry's deployed bytecode against the published source, and
+          decide how a halted contract recovers. A public break proves the discrete log of one hash output. That is strong evidence of a general
+          break, but not proof of one. The contracts are unaudited and deployed only on Sepolia.
         </div>
       </>
     ),
@@ -127,22 +127,22 @@ function Bounties() {
   return (
     <>
       <p>
-        The protocol pays no bounty. A breaker profits only by holding YES before the proof lands, so the money a break can earn is the YES
-        liquidity on offer. A project that wants its assumption attacked funds that liquidity: adding a liquidity range above the current price
-        posts YES for sale, which a breaker buys before revealing.
+        The protocol pays no bounty itself. Whoever breaks an assumption profits only by buying YES before the proof lands, so the reward for a
+        break is the YES on offer in the pool. A project that wants its assumption tested funds that reward: liquidity added above the current
+        price puts YES up for sale, and the breaker buys it before revealing the proof.
       </p>
       <ol className="steps">
-        <li><div><b>Project</b> splits USDC into YES + NO and adds a liquidity range above the spot price. It keeps the NO.</div></li>
-        <li><div><b>Breaker</b> finds the discrete log and checks it locally. Nothing is public yet.</div></li>
-        <li><div><b>Breaker</b> buys YES through the pool in one transaction and waits for it to confirm.</div></li>
-        <li><div><b>Breaker</b> submits the proof. The market resolves YES in that block and the breaker redeems each YES for 1 USDC.</div></li>
+        <li><div><b>The project</b> converts USDC into YES and NO, then adds the YES as liquidity above the current price. It keeps the NO.</div></li>
+        <li><div><b>The breaker</b> finds the discrete log and checks it privately. Nothing is public yet.</div></li>
+        <li><div><b>The breaker</b> buys YES from the pool and waits for that trade to confirm.</div></li>
+        <li><div><b>The breaker</b> submits the proof. The market resolves YES in that block, and each YES redeems for 1 USDC.</div></li>
       </ol>
       <h3>Caveats</h3>
       <ul>
-        <li><b>Disclosure is instant and total.</b> The scalar is public as soon as the proof transaction is broadcast, before it is mined. Anyone can copy it into their own submission or trade ahead of it; a breaker must take their position in an earlier, confirmed transaction.</li>
-        <li><b>It must beat the exploit.</b> A breaker weighs the bounty against using the break quietly. For assumptions that secure large balances, liquidity on a market will rarely exceed exploit value. The market buys early, public disclosure only where it is the better deal.</li>
-        <li><b>Liquidity can leave.</b> Providers can withdraw at any time, so a bounty is only as firm as the liquidity sitting in the pool when the breaker trades.</li>
-        <li><b>No fee income.</b> The pool charges no LP fee. Bounty liquidity is a cost the project accepts, recovered only through the NO it keeps if the assumption holds.</li>
+        <li><b>Disclosure is instant and complete.</b> The proof is public as soon as its transaction is broadcast, before it is mined. Anyone can copy it or trade ahead of it, so a breaker must buy YES in an earlier transaction that has already confirmed.</li>
+        <li><b>It has to beat the exploit.</b> A breaker can also use the break quietly. Where an assumption secures large balances, market liquidity will rarely match what an attack could take. The bounty only wins early, public disclosure where it is the better deal.</li>
+        <li><b>Liquidity can leave.</b> Providers can withdraw at any time, so a bounty is only as large as the liquidity in the pool when the breaker trades.</li>
+        <li><b>No fee income.</b> The pool charges no fee, so bounty liquidity earns nothing. The project gets its money back only through the NO it keeps, and only if the assumption holds.</li>
       </ul>
     </>
   );
@@ -154,14 +154,14 @@ function Migration() {
   return (
     <>
       <p>
-        Markets on the same assumption with different deadlines form a term structure. The YES price for deadline <i>T</i> estimates the
-        probability of a proof by <i>T</i>; differences between deadlines isolate the risk in each window, and the curve's slope says how fast
-        the market expects the assumption to erode. Comparing curves ranks assumptions by expected time to failure.
+        Markets on the same assumption with different deadlines form a term structure. The YES price for a deadline estimates the chance of a
+        proof by that date. The difference between two deadlines is the risk in the window between them, and the slope shows how fast the
+        market expects the assumption to weaken. Comparing assumptions ranks them by how soon they are expected to fail.
       </p>
       <p>
-        With implied probabilities <i>p</i>₁ &lt; <i>p</i>₂ at deadlines <i>T</i>₁ &lt; <i>T</i>₂, the probability of a break inside the window,
-        given none before it, is (<i>p</i>₂ − <i>p</i>₁) / (1 − <i>p</i>₁). A migration plan can set a trigger on that forward probability rather than on a
-        single headline price.
+        Given implied probabilities <i>p</i>₁ and <i>p</i>₂ at deadlines <i>T</i>₁ &lt; <i>T</i>₂, the chance of a break between them, given none
+        by <i>T</i>₁, is (<i>p</i>₂ − <i>p</i>₁) / (1 − <i>p</i>₁). A migration plan can trigger on that forward probability instead of on a single
+        headline price.
       </p>
       <div className="table-wrap" style={{ margin: "18px 0" }}>
         <table className="data">
@@ -169,13 +169,13 @@ function Migration() {
           <tbody>
             {open.length ? open.map((m) => (
               <tr key={m.key}><td><a className="cell-title" href={`#/market/${m.key}`}>{curveById(m.curve).name}</a></td><td>{dateUtc(m.deadline)}</td><td className="num">{pct(m.price!)}</td></tr>
-            )) : <tr><td colSpan={3} className="faint">No open markets loaded.</td></tr>}
+            )) : <tr><td colSpan={3} className="faint">No open markets have loaded.</td></tr>}
           </tbody>
         </table>
       </div>
       <p className="muted small">
-        Today's Sepolia deployment lists one deadline per curve, so there is no term structure yet, and testnet prices carry no information. Linked
-        markets (same challenge, later deadline) are how further points on the curve are added.
+        The Sepolia deployment has one deadline per curve, so there is no term structure yet, and testnet prices carry no information. More
+        deadlines are added as linked markets, which reuse an existing challenge with a later deadline.
       </p>
     </>
   );
@@ -186,7 +186,7 @@ export function Integrations({ section }: { section?: string }) {
     <DocLayout
       eyebrow="Integrations"
       title="Using hardness markets"
-      lede="How projects use markets on their own assumptions: as bounties, as hedges, as onchain kill switches and as migration signals. All four rest on the same settlement rule."
+      lede="Four ways a project can use a market on an assumption it depends on: as a bounty, a hedge, an onchain kill switch or a migration signal. All four rely on the same settlement rule."
       sections={SECTIONS}
       active={section}
       base="/integrations"

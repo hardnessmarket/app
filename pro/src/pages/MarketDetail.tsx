@@ -27,11 +27,11 @@ function Resolution({ m }: { m: MarketView }) {
     const byChallenge = m.solvedAt > 0 && m.solvedAt <= m.deadline;
     return (
       <div className="notice notice--bad">
-        <b>Resolved YES.</b> {byChallenge ? `The challenge was solved at ${dateTimeUtc(m.solvedAt)}.` : `A public ${c.name} break was recorded at ${dateTimeUtc(m.publicBreakAt)}.`} YES redeems for 1 USDC.
+        <b>Resolved YES.</b> {byChallenge ? `The challenge was solved on ${dateTimeUtc(m.solvedAt)}.` : `A public break on ${c.name} was recorded on ${dateTimeUtc(m.publicBreakAt)}.`} Each YES share redeems for 1 USDC.
       </div>
     );
   }
-  if (m.status === "held") return <div className="notice"><b>Resolved NO.</b> The deadline passed with no accepted proof. NO redeems for 1 USDC.</div>;
+  if (m.status === "held") return <div className="notice"><b>Resolved NO.</b> The deadline passed without a valid proof. Each NO share redeems for 1 USDC.</div>;
   return null;
 }
 
@@ -63,7 +63,7 @@ export function MarketDetail({ id }: { id: string }) {
       <div className="wrap page">
         <p className="eyebrow">Not found</p>
         <h1>No market at {id}</h1>
-        <p className="lede">This deployment lists no market with that address.</p>
+        <p className="lede">This deployment has no market at that address.</p>
         <p><a className="btn btn--ghost" href="#/markets">All markets</a></p>
       </div>
     );
@@ -80,8 +80,8 @@ export function MarketDetail({ id }: { id: string }) {
       </nav>
       <div className="market-head">
         <div>
-          <p className="eyebrow">{c.name} · ECDLP · {c.family === "pairing" ? "pairing-friendly" : "ordinary curve"}</p>
-          <h1>Is the {c.name} discrete log broken by {dateUtc(m.deadline)}?</h1>
+          <p className="eyebrow">{c.name} · Discrete log · {c.family === "pairing" ? "Pairing-friendly curve" : "Ordinary curve"}</p>
+          <h1>Will the {c.name} discrete log be broken by {dateUtc(m.deadline)}?</h1>
           <div className="market-head__meta">
             <StatusTag m={m} />
             <span>Deadline {dateTimeUtc(m.deadline)}{open ? ` · ${timeLeft(m.deadline, now)} left` : ""}</span>
@@ -100,7 +100,7 @@ export function MarketDetail({ id }: { id: string }) {
         <Figure label="Liquidity" value={pool ? usd(pool.value) : historyPending ? <Skeleton /> : "—"} note={pool ? `${Math.round(pool.usdc).toLocaleString("en-US")} USDC + ${Math.round(pool.yes).toLocaleString("en-US")} YES` : "Pool reserves"} />
         <Figure label="Volume" value={m.volume !== undefined ? usd(m.volume) : historyPending ? <Skeleton /> : "—"} note={m.trades !== undefined ? `${m.trades.toLocaleString("en-US")} trades` : "All time"} />
         <Figure label="Time to deadline" value={open ? timeLeft(m.deadline, now) : "—"} note={dateUtc(m.deadline)} />
-        <Figure label="Curve security" value={<>{c.security}<small>bits</small></>} note="Commonly cited estimate" />
+        <Figure label="Curve security" value={<>{c.security}<small>bits</small></>} note="Commonly cited estimate, not a guarantee" />
       </div>
 
       {m.status !== "open" && <div style={{ marginTop: 20 }}><Resolution m={m} /></div>}
@@ -111,20 +111,20 @@ export function MarketDetail({ id }: { id: string }) {
             {m.history && m.history.length > 0 && m.price !== null ? (
               <PriceChart history={m.history} price={m.price} progress={m.historyProgress} />
             ) : (
-              <div className="chart__empty">{historyPending ? "Reading trade history from the chain…" : "No price history available."}</div>
+              <div className="chart__empty">{historyPending ? "Reading trade history from the chain…" : "No price history yet."}</div>
             )}
           </Block>
 
-          <Block title="Order book depth" aside="Derived from pool liquidity positions">
+          <Block title="Order book depth" aside="Computed from the pool's liquidity">
             <DepthTable m={m} />
           </Block>
 
           <Block id="rules" title="Resolution rules">
             <ol className="steps">
-              <li><div><b>YES</b> if, at or before {dateTimeUtc(m.deadline)}, the {m.linked ? "anchor market" : "market"} accepts a scalar <i>k</i> with <i>k</i>·G equal to the challenge point below (<code>submitProof</code>).</div></li>
-              <li><div><b>YES</b> if, at or before the deadline, the PublicBreakRegistry records a discrete log of any {c.name} hash_to_curve output, for any message under any non-empty DST (<code>firstBreakAt({m.curve})</code>).</div></li>
-              <li><div><b>NO</b> once the block timestamp exceeds the deadline with neither proof accepted. Times are block timestamps; the order of discovery does not matter.</div></li>
-              <li><div>Read <code>resolved()</code> for finality and <code>yesWins()</code> for the outcome. Winning shares redeem 1:1 for USDC; YES + NO merge to 1 USDC at any time.</div></li>
+              <li><div><b>YES</b> if, by {dateTimeUtc(m.deadline)}, the {m.linked ? "anchor market" : "market"} accepts a proof for the challenge below: a number <i>k</i> with <i>k</i>·G equal to the challenge point (<code>submitProof</code>).</div></li>
+              <li><div><b>YES</b> if, by the same deadline, anyone records a public break on {c.name}: the discrete log of any {c.name} hash_to_curve point, for any message and any non-empty DST (<code>firstBreakAt({m.curve})</code>).</div></li>
+              <li><div><b>NO</b> if the deadline passes with neither. Only the block timestamp of an accepted proof counts, not when the break was discovered.</div></li>
+              <li><div><code>resolved()</code> says whether the market has settled and <code>yesWins()</code> gives the result. Winning shares redeem for 1 USDC each. At any time, 1 YES and 1 NO can be merged back into 1 USDC.</div></li>
             </ol>
           </Block>
 
@@ -136,17 +136,17 @@ export function MarketDetail({ id }: { id: string }) {
             <SubmitProof m={m} />
           </Block>
 
-          <Block id="contracts" title="Contracts" aside={m.live ? "Sepolia · Etherscan links" : "Token and pool ids are sample values"}>
+          <Block id="contracts" title="Contracts" aside={m.live ? "Sepolia · Etherscan links" : "Sample data: token and pool ids are made up"}>
             <ContractsTable m={m} />
           </Block>
         </div>
 
         <aside className="market-side" aria-label="Trade and liquidity">
-          {mode === "sample" && <div className="notice notice--warn xs">Sample data. Prices, depth and history on this page are made up; transactions are disabled.</div>}
+          {mode === "sample" && <div className="notice notice--warn xs">Sample data. Prices, depth and history on this page are made up, and transactions are disabled.</div>}
           <RedeemPanel m={m} />
           {m.status === "open" && <TradePanel m={m} />}
           <LiquidityPanel m={m} />
-          <p className="xs faint">Unaudited contracts on Sepolia testnet. Transactions are simulated before your wallet asks you to sign.</p>
+          <p className="xs faint">The contracts are unaudited and run on the Sepolia testnet. Every transaction is simulated before your wallet asks you to sign it.</p>
         </aside>
       </div>
     </div>

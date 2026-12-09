@@ -25,7 +25,7 @@ export function StatusBar() {
       <div className="wrap">
         {mode === "live" && <span className="statusbar__item"><span className="dot dot--live" />Live · {chain?.name ?? "Sepolia"} testnet</span>}
         {mode === "loading" && <span className="statusbar__item"><span className="dot" />Reading {chain?.name ?? "chain"}…</span>}
-        {mode === "sample" && <span className="statusbar__item statusbar__item--warn"><span className="dot" />Sample data · prices, seeds and history are not from the chain</span>}
+        {mode === "sample" && <span className="statusbar__item statusbar__item--warn"><span className="dot" />Sample data · prices, seeds and history are made up</span>}
         {mode === "error" && <span className="statusbar__item statusbar__item--bad"><span className="dot" />Chain unreachable{rpc ? ` (${rpc})` : ""}</span>}
         {mode === "live" && rpc && <span className="statusbar__item faint">RPC {rpc}</span>}
         <span className="statusbar__item statusbar__item--warn">Contracts unaudited</span>
@@ -115,7 +115,7 @@ export function Footer() {
           <div>
             <a className="brand" href="#/"><BrandMark className="brand__mark" /><span className="brand__name">Hardnessmarket</span></a>
             <p style={{ marginTop: 14, maxWidth: "42ch" }}>
-              Markets on cryptographic hardness assumptions, settled onchain by verifying a proof of the break.
+              Markets on cryptographic hardness assumptions. They settle by verifying proofs, not by trusting an oracle.
             </p>
             <p className="xs faint">Live on Sepolia testnet only. The contracts have not been audited.</p>
           </div>

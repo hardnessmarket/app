@@ -9,25 +9,25 @@ const USES = [
     n: "01",
     title: "Bounties",
     href: "#/integrations/bounties",
-    body: "Fund YES-side liquidity on an assumption you rely on. A breaker buys YES before revealing the proof, so the liquidity you post is what a break can earn.",
+    body: "Post YES liquidity on an assumption you depend on. Whoever breaks it can buy that YES before revealing the proof, so your liquidity sets the reward.",
   },
   {
     n: "02",
     title: "Hedging",
     href: "#/integrations/hedging",
-    body: "Hold YES against the assumption your treasury, bridge or custody stack depends on. It pays 1 USDC per share in the block the break is proven.",
+    body: "Buy YES on the assumption your treasury, bridge or custody depends on. Each share pays 1 USDC in the block the break is proven.",
   },
   {
     n: "03",
     title: "Kill switches",
     href: "#/integrations/kill-switches",
-    body: "Contracts read the outcome directly. A rollup halts withdrawals when its verifier's curve falls; a wallet rotates to post-quantum keys when secp256k1 does.",
+    body: "Other contracts can read the outcome directly. A rollup can halt withdrawals when its verifier's curve is broken. A wallet can switch to post-quantum keys when secp256k1 is.",
   },
   {
     n: "04",
     title: "Migration timing",
     href: "#/integrations/migration",
-    body: "Prices across deadlines form a term structure of break risk. Read it to schedule migrations before the market expects the assumption to fail.",
+    body: "Prices at different deadlines show when the market expects an assumption to fail. Use them to schedule a migration ahead of that.",
   },
 ];
 
@@ -42,8 +42,8 @@ export function Overview() {
           <p className="eyebrow">Onchain pricing for cryptographic assumptions</p>
           <h1>Every protocol's security rests on assumptions nobody prices. <em>Hardnessmarket prices them.</em></h1>
           <p className="lede">
-            Each market asks whether an assumption will be broken before a deadline. It settles onchain by verifying a proof of the break: no oracle,
-            no committee, no vote. YES settles in the block the proof lands. NO wins when the deadline passes.
+            Each market asks one question: will this assumption be broken before the deadline? Markets settle by verifying proofs, not by trusting
+            an oracle. YES wins in the block a valid proof lands. NO wins if the deadline passes without one.
           </p>
           <div className="hero__ctas">
             <a className="btn btn--accent" href="#/markets">View markets</a>
@@ -61,9 +61,9 @@ export function Overview() {
 
       <div className="figures" style={{ marginBottom: 16 }}>
         <Figure label="Open markets" value={loading ? <Skeleton /> : mode === "error" ? "—" : t.open} />
-        <Figure label="Assumptions priced" value={loading ? <Skeleton /> : mode === "error" ? "—" : t.curves} note="Elliptic-curve discrete log" />
-        <Figure label="Liquidity" value={t.liquidity === null ? (loading || mode === "live" ? <Skeleton /> : "—") : usd(t.liquidity)} note="USDC, YES at spot" />
-        <Figure label="Volume" value={t.volume === null ? (loading || mode === "live" ? <Skeleton /> : "—") : usd(t.volume)} note="All time, USDC" />
+        <Figure label="Assumptions priced" value={loading ? <Skeleton /> : mode === "error" ? "—" : t.curves} note="All elliptic-curve discrete log" />
+        <Figure label="Liquidity" value={t.liquidity === null ? (loading || mode === "live" ? <Skeleton /> : "—") : usd(t.liquidity)} note="USDC, with YES at the current price" />
+        <Figure label="Volume" value={t.volume === null ? (loading || mode === "live" ? <Skeleton /> : "—") : usd(t.volume)} note="USDC traded, all time" />
         <Figure label="Network" value="Sepolia" note="Testnet only · unaudited" />
       </div>
 
@@ -72,29 +72,29 @@ export function Overview() {
           <div>
             <p className="eyebrow">Settlement</p>
             <h2>The proof is the oracle.</h2>
-            <p className="muted">Resolution is a computation the contract performs, not a report it trusts. Anyone can check every step.</p>
+            <p className="muted">The contract checks the math, not someone's report. Anyone can check every step.</p>
           </div>
         </div>
         <div className="cells cells--4">
           <div className="cell">
             <span className="cell__num">01</span>
             <h3>Challenge from public entropy</h3>
-            <p>At deployment the market hashes an Ethereum block hash, its own address and the curve id, then maps the result to a curve point with RFC 9380 hash_to_curve. Nobody knows its discrete log.</p>
+            <p>When a market is deployed, it hashes a recent Ethereum block hash with its own address and curve id, then maps the result to a point on the curve (RFC 9380 hash_to_curve). Nobody chose the point, so nobody knows its discrete log.</p>
           </div>
           <div className="cell">
             <span className="cell__num">02</span>
             <h3>Proof verified onchain</h3>
-            <p>A break is a scalar <i>k</i> with <i>k</i>·G equal to the challenge point, or to any hash-to-curve point registered as a public break. The contract checks it itself.</p>
+            <p>A break is a number <i>k</i> with <i>k</i>·G equal to the challenge point. The discrete log of any other hash-to-curve point on the same curve also counts, as a public break. The contract checks the proof itself.</p>
           </div>
           <div className="cell">
             <span className="cell__num">03</span>
             <h3>YES settles in the proof's block</h3>
-            <p>The first accepted proof at or before the deadline resolves YES. Trading closes and redemption opens in that block, with no settlement call.</p>
+            <p>The first valid proof at or before the deadline resolves the market YES. Trading stops and redemption opens in that same block. Nobody has to trigger settlement.</p>
           </div>
           <div className="cell">
             <span className="cell__num">04</span>
             <h3>NO wins at the deadline</h3>
-            <p>Once the block timestamp passes the deadline with no accepted proof, NO is final. A later proof cannot change it, though it settles markets with later deadlines.</p>
+            <p>If the deadline passes with no valid proof, NO wins and the result is final. A later proof can't reverse it, but it still settles markets with later deadlines.</p>
           </div>
         </div>
       </section>
@@ -104,7 +104,7 @@ export function Overview() {
           <div>
             <p className="eyebrow">Uses</p>
             <h2>One primitive, four jobs.</h2>
-            <p className="muted">A market on an assumption is at once a bounty, an insurance contract, a machine-readable alarm and a forecast.</p>
+            <p className="muted">A market on an assumption works as a bounty, a hedge, an onchain alarm and a forecast, all at once.</p>
           </div>
           <a className="btn btn--ghost" href="#/integrations">Integration guide</a>
         </div>
@@ -128,12 +128,12 @@ export function Overview() {
           </div>
           <div>
             <p className="muted">
-              Challenge ladders such as the ECDLP ladder of arXiv 2508.14011 measure progress after the fact: which instance sizes have fallen.
-              A market adds a forward-looking price, capital at risk behind it, and a settlement rule that pays the moment a proof appears.
+              Challenge ladders, such as the ECDLP ladder in arXiv 2508.14011, track which problem sizes have already been broken. A market adds
+              a forward-looking price, money at stake behind it, and a payout the moment a proof appears.
             </p>
             <p className="muted">
-              Today's markets cover elliptic-curve discrete log on six groups. Proof-system soundness, hash collisions, RSA-2048, lattices and
-              post-quantum signatures are <a href="#/research">proposed</a>, not live.
+              Today's markets cover one assumption, elliptic-curve discrete log, on six groups. Markets on proof-system soundness, hash
+              collisions, RSA-2048, lattices and post-quantum signatures are <a href="#/research">proposed</a>, not live.
             </p>
           </div>
         </div>
@@ -141,8 +141,8 @@ export function Overview() {
 
       <section className="section">
         <div className="notice notice--warn">
-          <b>Status.</b> Hardnessmarket runs on the Sepolia testnet only. The contracts have not been independently audited. Prices on a testnet
-          carry no information about real-world break risk. Market types described under Research are proposals.
+          <b>Status.</b> Hardnessmarket runs only on the Sepolia testnet, and its contracts have not been independently audited. Testnet
+          prices say nothing about real-world break risk. The market types on the Research page are proposals.
         </div>
       </section>
     </div>
