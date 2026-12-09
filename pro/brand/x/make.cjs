@@ -7,6 +7,8 @@
 //   avatar.png / avatar-light.png  800×800    (X shows it as a 400×400 circle)
 //   banner.png                     3000×1000  (X header, 1500×500)
 //   card-settle.png / card-uses.png 2400×1350 (post images, 1200×675, 16:9)
+//   ../../public/og.png             2400×1260  (link preview for hardness.market)
+//   ../../public/apple-touch-icon.png 180×180
 const { chromium } = require("playwright");
 const { writeFileSync } = require("node:fs");
 const { join, resolve } = require("node:path");
@@ -153,25 +155,42 @@ const uses = card(DARK, `
   .steps b { color: ${DARK.fg}; font-weight: 600; font-size: 21px; }
   .steps .n { font-family: "Plex Mono", monospace; font-size: 13px; color: ${DARK.accent}; }`);
 
+// ---- Link preview (og:image) for hardness.market: the headline and the figure ----
+const og = card(LIGHT, `
+  <div style="position:absolute;left:72px;top:150px;width:600px">
+    <div class="eyebrow">Onchain pricing for cryptographic assumptions</div>
+    <h1 class="serif" style="margin:16px 0 0;font-size:48px;line-height:1.08;white-space:nowrap">Every protocol's security<br>rests on assumptions<br>nobody prices.<br><em>Hardnessmarket prices them.</em></h1>
+  </div>
+  <figure style="position:absolute;right:72px;top:160px;width:400px;margin:0">
+    ${curveFigure(LIGHT, { W: 400, H: 250, X0: -2, X1: 2.7, Y: 3 })}
+    <figcaption class="eyebrow" style="font-size:12px;margin-top:10px;padding-top:8px;border-top:1px solid ${LIGHT.rule2};display:flex;justify-content:space-between"><span style="text-transform:none;letter-spacing:0.04em">FIG. 1 · y² = x³ − x + 1</span><span>Point addition</span></figcaption>
+  </figure>`);
+
+// ---- Home-screen icon: the mark on the light background ----
+const touch = page(180, 180, LIGHT, "", `<div style="position:absolute;inset:0;display:grid;place-items:center">${mark(LIGHT, 112, LIGHT.accent)}</div>`);
+
+const PUBLIC = resolve(here, "../../public");
 const assets = [
   ["avatar", 400, 400, avatar(DARK, DARK.accent)],
   ["avatar-light", 400, 400, avatar(LIGHT, LIGHT.accent)],
   ["banner", 1500, 500, banner],
   ["card-settle", 1200, 675, settle],
   ["card-uses", 1200, 675, uses],
+  ["og", 1200, 630, og, PUBLIC],
+  ["apple-touch-icon", 180, 180, touch, PUBLIC, 1],
 ];
 
 (async () => {
   const browser = await chromium.launch();
-  for (const [name, w, h, html] of assets) {
+  for (const [name, w, h, html, dir = here, dpr = 2] of assets) {
     const file = join(here, `${name}.html`);
     writeFileSync(file, html);
-    const p = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
+    const p = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
     await p.goto(`file://${file}`);
     await p.evaluate(() => document.fonts.ready);
-    await p.screenshot({ path: join(here, `${name}.png`) });
+    await p.screenshot({ path: join(dir, `${name}.png`) });
     await p.close();
-    console.log(`${name}.png ${w * 2}×${h * 2}`);
+    console.log(`${join(dir, name)}.png ${w * dpr}×${h * dpr}`);
   }
   await browser.close();
 })();
