@@ -39,11 +39,11 @@ export function Overview() {
     <div className="wrap">
       <section className="hero">
         <div>
-          <p className="eyebrow">Onchain pricing for cryptographic assumptions</p>
-          <h1>Every protocol's security rests on assumptions nobody prices. <em>Hardnessmarket prices them.</em></h1>
+          <p className="eyebrow">Live on Sepolia testnet</p>
+          <h1>Onchain prediction markets for cryptographic assumptions, <em>settled by proofs.</em></h1>
           <p className="lede">
-            Each market asks one question: will this assumption be broken before the deadline? Markets settle by verifying proofs, not by trusting
-            an oracle. YES wins in the block a valid proof lands. NO wins if the deadline passes without one.
+            Each market asks whether an assumption will be broken before a deadline. YES wins in the block a valid proof of the break lands
+            onchain, and NO wins if the deadline passes without one.
           </p>
           <div className="hero__ctas">
             <a className="btn btn--accent" href="#/markets">View markets</a>
@@ -71,8 +71,8 @@ export function Overview() {
         <div className="section__head">
           <div>
             <p className="eyebrow">Settlement</p>
-            <h2>The proof is the oracle.</h2>
-            <p className="muted">The contract checks the math, not someone's report. Anyone can check every step.</p>
+            <h2>The contract verifies the proof. No oracle decides.</h2>
+            <p className="muted">Outcomes come from proofs checked onchain, not from someone's report. Anyone can check every step.</p>
           </div>
         </div>
         <div className="cells cells--4">
@@ -103,8 +103,8 @@ export function Overview() {
         <div className="section__head">
           <div>
             <p className="eyebrow">Uses</p>
-            <h2>One primitive, four jobs.</h2>
-            <p className="muted">A market on an assumption works as a bounty, a hedge, an onchain alarm and a forecast, all at once.</p>
+            <h2>Four ways projects use a market.</h2>
+            <p className="muted">A market on an assumption a project depends on works as a bounty, a hedge, a kill switch and a migration signal.</p>
           </div>
           <a className="btn btn--ghost" href="#/integrations">Integration guide</a>
         </div>

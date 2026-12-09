@@ -103,8 +103,8 @@ const banner = page(1500, 500, LIGHT, `
   .fig figcaption { margin-top: 12px; padding-top: 10px; border-top: 1px solid ${LIGHT.rule2}; display: flex; justify-content: space-between; }
 `, `
   <div class="head">
-    <div class="eyebrow">Onchain pricing for cryptographic assumptions</div>
-    <h1 class="serif" style="white-space:nowrap">Every protocol's security rests<br>on assumptions nobody prices.<br><em>Hardnessmarket prices them.</em></h1>
+    <div class="eyebrow">Live on Sepolia testnet</div>
+    <h1 class="serif" style="white-space:nowrap">Onchain prediction markets<br>for cryptographic assumptions,<br><em>settled by proofs.</em></h1>
   </div>
   <figure class="fig" style="margin:0">
     ${curveFigure(LIGHT, { W: 470, H: 280, X0: -2, X1: 2.7, Y: 3 })}
@@ -165,7 +165,7 @@ const settle = card(LIGHT, `
 const uses = card(DARK, `
   <div style="position:absolute;left:72px;right:72px;top:150px">
     <div class="eyebrow">Uses</div>
-    <h1 class="serif" style="margin:16px 0 0;font-size:64px;line-height:1.06">One market, <em>four jobs.</em></h1>
+    <h1 class="serif" style="margin:16px 0 0;font-size:64px;line-height:1.06">Four ways projects <em>use a market.</em></h1>
   </div>
   <div class="steps">
     <div><span class="n">01</span><b>Bounty</b><span>YES liquidity is the reward for breaking an assumption.</span></div>
@@ -182,8 +182,8 @@ const uses = card(DARK, `
 // ---- Link preview (og:image) for hardness.market: the headline and the figure ----
 const og = card(LIGHT, `
   <div style="position:absolute;left:72px;top:150px;width:600px">
-    <div class="eyebrow">Onchain pricing for cryptographic assumptions</div>
-    <h1 class="serif" style="margin:16px 0 0;font-size:48px;line-height:1.08;white-space:nowrap">Every protocol's security<br>rests on assumptions<br>nobody prices.<br><em>Hardnessmarket prices them.</em></h1>
+    <div class="eyebrow">Live on Sepolia testnet</div>
+    <h1 class="serif" style="margin:16px 0 0;font-size:48px;line-height:1.08;white-space:nowrap">Onchain prediction markets<br>for cryptographic<br>assumptions,<br><em>settled by proofs.</em></h1>
   </div>
   <figure style="position:absolute;right:72px;top:160px;width:400px;margin:0">
     ${curveFigure(LIGHT, { W: 400, H: 250, X0: -2, X1: 2.7, Y: 3 })}
